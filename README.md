@@ -16,6 +16,15 @@
 - El ventilador mas lejano queda a ~5 m de cable del controlador: tirada con cable de
   4 hilos de 0,5 mm2 (caida de tension despreciable a 0,7 A).
 
+## Repositorio
+
+Privado en GitHub: https://github.com/CBorj/chimenea (cuenta CBorj). En otro PC:
+
+```powershell
+gh repo clone CBorj/chimenea
+python -m pip install --user mpremote
+```
+
 ## Software
 
 - Pico: **Raspberry Pi Pico (RP2040, sin Wi-Fi)** con **MicroPython v1.29.0** (flasheada el
