@@ -1,0 +1,338 @@
+<title>Esquema ventiladores chimenea</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: hoja de taller - un esquema grande arriba, piezas de detalle y tablas debajo en rejilla */
+:root {
+  --bg: #f5f4f1; --panel: #ffffff; --fg: #1f1d1a; --muted: #6b665e; --line: #d9d5cc;
+  --v12: #c98a00; --gnd: #1f1d1a; --tach: #1f8a4c; --pwm: #2463c9; --v33: #d0452b; --v5: #8a3fb8; --data: #0f8a8a;
+  --warn-bg: #fff3d6; --warn-fg: #6b4a00;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161513; --panel: #1f1e1b; --fg: #ece9e3; --muted: #a39d93; --line: #38352f;
+  --v12: #f0b429; --gnd: #ece9e3; --tach: #4cc985; --pwm: #6ea2ff; --v33: #ff7a5c; --v5: #c58af0; --data: #3fd0d0;
+  --warn-bg: #3a2e10; --warn-fg: #f5d48a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #161513; --panel: #1f1e1b; --fg: #ece9e3; --muted: #a39d93; --line: #38352f;
+  --v12: #f0b429; --gnd: #ece9e3; --tach: #4cc985; --pwm: #6ea2ff; --v33: #ff7a5c; --v5: #c58af0; --data: #3fd0d0;
+  --warn-bg: #3a2e10; --warn-fg: #f5d48a; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px; }
+h1, h2 { font-family: var(--f-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); letter-spacing: -0.01em; }
+h2 { font-size: 1.15rem; }
+p { margin: 0; max-width: 68ch; }
+.lead { color: var(--muted); }
+header { display: grid; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.chip { font-family: var(--f-mono); font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--muted); }
+
+figure { margin: 0; display: grid; gap: 10px; }
+.board { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
+.board svg { display: block; width: 100%; min-width: 860px; height: auto; color: var(--fg); }
+figcaption { color: var(--muted); font-size: 13.5px; max-width: 90ch; }
+
+svg text { font-family: var(--f-body); font-size: 13px; fill: currentColor; }
+svg .t-mono { font-family: var(--f-mono); font-size: 12px; }
+svg .t-title { font-family: var(--f-display); font-size: 15px; font-weight: 700; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .box { fill: var(--bg); stroke: currentColor; stroke-width: 1.5; }
+svg .box-dash { fill: var(--bg); stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .pico { fill: var(--bg); stroke: var(--tach); stroke-width: 2; }
+svg .w { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+svg .w12 { stroke: var(--v12); } svg .wgnd { stroke: var(--gnd); } svg .wtach { stroke: var(--tach); }
+svg .wpwm { stroke: var(--pwm); } svg .w33 { stroke: var(--v33); } svg .w5 { stroke: var(--v5); } svg .wdata { stroke: var(--data); }
+svg .res { fill: var(--panel); stroke: currentColor; stroke-width: 1.5; }
+svg .dot { fill: currentColor; }
+svg .pst { fill: none; stroke: var(--muted); stroke-width: 6; stroke-linecap: round; }
+svg .c12 { fill: var(--v12); } svg .cgnd { fill: var(--gnd); } svg .ctach { fill: var(--tach); } svg .cpwm { fill: var(--pwm); }
+svg .c33 { fill: var(--v33); } svg .c5 { fill: var(--v5); } svg .cdata { fill: var(--data); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 22px; height: 4px; border-radius: 2px; display: inline-block; }
+
+.warn { background: var(--warn-bg); color: var(--warn-fg); border-radius: 8px; padding: 12px 16px; display: grid; gap: 4px; }
+.warn strong { font-family: var(--f-display); }
+.warn ul { margin: 0; padding-left: 1.2em; }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.card svg { width: 100%; max-width: 420px; height: auto; color: var(--fg); }
+
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--f-display); font-weight: 500; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+td code, li code { font-family: var(--f-mono); font-size: 12.5px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.opt { color: var(--muted); font-size: 12.5px; }
+ol.check { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Ventiladores de la chimenea</h1>
+    <p class="lead">Dos ARCTIC P14 Pro PST controlados por PWM desde una Raspberry Pi Pico enchufada al PC, que es quien los enciende, los apaga y fija la velocidad. El sensor de temperatura queda para más adelante. Esquema de cableado para montarlo en protoboard.</p>
+    <div class="chips"><span class="chip">12 V · 2 × 0,35 A</span><span class="chip">PWM 25 kHz</span><span class="chip">Pico RP2040 · lógica 3,3 V</span><span class="chip">MicroPython</span></div>
+  </header>
+
+  <figure>
+    <div class="board">
+      <svg viewBox="0 0 1200 640" role="img" aria-label="Esquema: la fuente de 12 V alimenta los dos ventiladores encadenados por PST; la Pico se alimenta por USB, controla el PWM desde GP15 a traves de un BC547 y un 2N7000 con la puerta tirada a +12 V, de modo que sin la Pico los ventiladores quedan parados, lee las rpm por GP14 con una resistencia de 10k a 3,3 V y lee el sensor DS18B20 por GP16; todas las masas van unidas.">
+        <!-- Fuente y clema -->
+        <rect class="box" x="700" y="24" width="160" height="62" rx="6"/>
+        <text class="t-title" x="780" y="50" text-anchor="middle">Fuente 12 V</text>
+        <text class="t-small" x="780" y="70" text-anchor="middle">2–3 A · clavija 5,5×2,1</text>
+        <line class="w wgnd" x1="760" y1="86" x2="760" y2="112"/>
+        <line class="w w12" x1="800" y1="86" x2="800" y2="112"/>
+        <rect class="box" x="700" y="112" width="160" height="64" rx="6"/>
+        <text x="716" y="150">Clema DC</text>
+        <text class="t-mono" x="848" y="139" text-anchor="end">−</text>
+        <text class="t-mono" x="848" y="164" text-anchor="end">+</text>
+
+        <!-- +12 V -->
+        <polyline class="w w12" points="860,160 880,160 880,380 900,380"/>
+        <text class="t-mono" x="888" y="230" fill="var(--v12)" style="fill:var(--v12)">+12 V</text>
+
+        <!-- GND de la fuente por la derecha -->
+        <polyline class="w wgnd" points="860,135 1180,135 1180,600"/>
+        <text class="t-mono" x="1172" y="125" text-anchor="end">GND fuente</text>
+
+        <!-- Ventilador 1 -->
+        <rect class="box" x="900" y="340" width="120" height="186" rx="6"/>
+        <text class="t-title" x="960" y="362" text-anchor="middle">Ventilador 1</text>
+        <text class="t-mono" x="910" y="384">2 · +12V</text>
+        <text class="t-mono" x="910" y="424">3 · TACO</text>
+        <text class="t-mono" x="910" y="464">4 · PWM</text>
+        <text class="t-mono" x="910" y="504">1 · GND</text>
+        <!-- PST hacia ventilador 2 -->
+        <line class="pst" x1="1020" y1="440" x2="1050" y2="440"/>
+        <text class="t-small" x="1035" y="470" text-anchor="middle">PST</text>
+        <rect class="box" x="1050" y="380" width="100" height="110" rx="6"/>
+        <text class="t-title" x="1100" y="430" text-anchor="middle">Ventilador 2</text>
+        <text class="t-small" x="1100" y="450" text-anchor="middle">en la toma del 1</text>
+
+        <!-- Fan GND -->
+        <polyline class="w wgnd" points="900,500 870,500 870,600"/>
+
+        <!-- Cargador USB -->
+        <rect class="box" x="30" y="296" width="160" height="66" rx="6"/>
+        <text class="t-title" x="110" y="322" text-anchor="middle">Cargador USB</text>
+        <text class="t-small" x="110" y="342" text-anchor="middle">5 V (o el PC)</text>
+        <line class="w w5" x1="190" y1="330" x2="260" y2="330"/>
+        <text class="t-small" x="225" y="320" text-anchor="middle">micro-USB</text>
+
+        <!-- Pico -->
+        <rect class="pico" x="260" y="250" width="170" height="250" rx="8"/>
+        <text class="t-title" x="345" y="368" text-anchor="middle">Raspberry Pi Pico</text>
+        <text class="t-small" x="345" y="386" text-anchor="middle">RP2040 · sin Wi-Fi</text>
+        <text class="t-mono" x="422" y="284" text-anchor="end">GP16 · 21</text>
+        <text class="t-mono" x="422" y="324" text-anchor="end">3V3 · 36</text>
+        <text class="t-mono" x="422" y="424" text-anchor="end">GP14 · 19</text>
+        <text class="t-mono" x="422" y="479" text-anchor="end">GP15 · 20</text>
+        <text class="t-mono" x="345" y="492" text-anchor="middle">GND · 18</text>
+
+        <!-- Sensor -->
+        <rect class="box-dash" x="470" y="176" width="190" height="64" rx="6"/>
+        <text class="t-title" x="565" y="200" text-anchor="middle">Sensor DS18B20</text>
+        <text class="t-small" x="565" y="218" text-anchor="middle">más adelante · opcional</text>
+        <text class="t-small" x="500" y="234" text-anchor="middle">DQ</text>
+        <text class="t-small" x="590" y="234" text-anchor="middle">VDD</text>
+        <text class="t-small" x="636" y="234" text-anchor="middle">GND</text>
+        <!-- datos -->
+        <polyline class="w wdata" points="430,280 540,280"/>
+        <line class="w wdata" x1="500" y1="280" x2="500" y2="240"/>
+        <circle class="dot" cx="500" cy="280" r="4"/>
+        <!-- pull-up 4k7 -->
+        <line class="w wdata" x1="540" y1="280" x2="540" y2="288"/>
+        <rect class="res" x="533" y="288" width="14" height="24" rx="2"/>
+        <line class="w w33" x1="540" y1="312" x2="540" y2="320"/>
+        <text class="t-mono" x="528" y="306" text-anchor="end">4k7</text>
+        <!-- VDD -->
+        <line class="w w33" x1="590" y1="240" x2="590" y2="320"/>
+        <circle class="dot" cx="590" cy="320" r="4"/>
+        <circle class="dot" cx="540" cy="320" r="4"/>
+        <!-- GND sensor con simbolo -->
+        <line class="w wgnd" x1="636" y1="240" x2="636" y2="262"/>
+        <line class="w wgnd" x1="624" y1="262" x2="648" y2="262"/>
+        <line class="w wgnd" x1="629" y1="268" x2="643" y2="268"/>
+        <line class="w wgnd" x1="634" y1="274" x2="638" y2="274"/>
+        <text class="t-small" x="654" y="272">a GND</text>
+
+        <!-- 3V3 rail -->
+        <polyline class="w w33" points="430,320 760,320"/>
+        <text class="t-mono" x="700" y="312" style="fill:var(--v33)">3,3 V</text>
+        <!-- pull-up 10k tacometro -->
+        <line class="w w33" x1="760" y1="320" x2="760" y2="356"/>
+        <rect class="res" x="753" y="356" width="14" height="30" rx="2"/>
+        <line class="w wtach" x1="760" y1="386" x2="760" y2="420"/>
+        <text class="t-mono" x="774" y="376">10k</text>
+
+        <!-- Tacometro -->
+        <polyline class="w wtach" points="430,420 900,420"/>
+        <circle class="dot" cx="760" cy="420" r="4"/>
+        <text class="t-small" x="830" y="412" text-anchor="middle">rpm</text>
+
+        <!-- PWM: GP15 -> 4k7 -> BC547 -> puerta 2N7000 (10k a +12 V) -> pin 4 -->
+        <line class="w wpwm" x1="430" y1="475" x2="456" y2="475"/>
+        <rect class="res" x="456" y="468" width="40" height="14" rx="2"/>
+        <text class="t-mono" x="476" y="460" text-anchor="middle">4k7</text>
+        <line class="w wpwm" x1="496" y1="475" x2="520" y2="475"/>
+        <rect class="box" x="520" y="450" width="64" height="66" rx="6"/>
+        <text class="t-title" x="552" y="488" text-anchor="middle">BC547</text>
+        <text class="t-small" x="526" y="470">B</text>
+        <text class="t-small" x="558" y="446">C</text>
+        <text class="t-small" x="558" y="530">E</text>
+        <line class="w wgnd" x1="552" y1="516" x2="552" y2="600"/>
+        <!-- colector a la puerta del 2N7000 -->
+        <polyline class="w wpwm" points="552,450 552,440 620,440 620,500"/>
+        <line class="w wpwm" x1="620" y1="478" x2="650" y2="478"/>
+        <circle class="dot" cx="620" cy="478" r="4"/>
+        <!-- pull-up 10k a +12 V -->
+        <rect class="res" x="613" y="500" width="14" height="30" rx="2"/>
+        <line class="w w12" x1="620" y1="530" x2="620" y2="546"/>
+        <text class="t-mono" x="606" y="520" text-anchor="end">10k</text>
+        <text class="t-mono" x="620" y="562" text-anchor="middle" style="fill:var(--v12)">+12 V</text>
+        <rect class="box" x="650" y="445" width="80" height="70" rx="6"/>
+        <text class="t-title" x="690" y="486" text-anchor="middle">2N7000</text>
+        <text class="t-small" x="655" y="470">G</text>
+        <text class="t-small" x="736" y="452">D</text>
+        <text class="t-small" x="696" y="530">S</text>
+        <polyline class="w wpwm" points="730,460 900,460"/>
+        <text class="t-small" x="815" y="452" text-anchor="middle">PWM</text>
+        <line class="w wgnd" x1="690" y1="515" x2="690" y2="600"/>
+
+        <!-- Pico GND -->
+        <line class="w wgnd" x1="345" y1="500" x2="345" y2="600"/>
+
+        <!-- Rail GND comun -->
+        <line class="w wgnd" x1="345" y1="600" x2="1180" y2="600"/>
+        <circle class="dot" cx="552" cy="600" r="4"/>
+        <circle class="dot" cx="690" cy="600" r="4"/>
+        <circle class="dot" cx="870" cy="600" r="4"/>
+        <text class="t-mono" x="760" y="624" text-anchor="middle">GND común: fuente, Pico, transistores y ventilador</text>
+      </svg>
+    </div>
+    <figcaption>Los puntos son uniones. La Pico manda el PWM a través de dos transistores, de modo que el pin de 3,3 V nunca recibe los 5 V internos del ventilador. La resistencia de 10k mantiene el 2N7000 conduciendo, así que el PWM queda a 0 % y los ventiladores parados cuando la Pico no da señal: PC apagado, Pico reiniciándose o desenchufada. Cuando GP15 sube, el BC547 apaga el 2N7000 y el ventilador recibe el PWM; la señal no se invierte. El ventilador 2 va enchufado en la toma PST del 1: recibe la misma alimentación y la misma señal PWM. Los números junto a cada GP son el número de pin físico de la Pico.</figcaption>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:var(--v12)"></i>+12 V</span>
+      <span><i style="background:var(--gnd)"></i>GND</span>
+      <span><i style="background:var(--v33)"></i>3,3 V</span>
+      <span><i style="background:var(--v5)"></i>5 V USB</span>
+      <span><i style="background:var(--pwm)"></i>PWM</span>
+      <span><i style="background:var(--tach)"></i>Tacómetro</span>
+      <span><i style="background:var(--data)"></i>Datos sensor</span>
+    </div>
+  </figure>
+
+  <div class="warn" role="note">
+    <strong>Tres cosas que no se pueden saltar</strong>
+    <ul>
+      <li>Las masas tienen que ir unidas: el negativo de la fuente de 12 V a un GND de la Pico. Sin eso el PWM no tiene referencia.</li>
+      <li>Nunca lleves los 12 V ni los 5 V a un pin GP: la Pico solo aguanta 3,3 V.</li>
+      <li>Los cables de ARCTIC suelen ser todos negros. Guíate por la posición del pin (pestaña de plástico) y no por el color.</li>
+    </ul>
+  </div>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Conector del ventilador</h2>
+      <svg viewBox="0 0 360 150" role="img" aria-label="Conector de 4 pines: pin 1 GND, pin 2 +12V, pin 3 tacometro, pin 4 PWM; la guia de plastico cubre los pines 1 a 3 y el 4 queda fuera.">
+        <rect class="box" x="40" y="40" width="280" height="56" rx="4"/>
+        <rect class="box" x="50" y="22" width="190" height="18" rx="2"/>
+        <text class="t-small" x="145" y="35" text-anchor="middle">guía (pines 1–3)</text>
+        <circle class="cgnd" cx="75" cy="68" r="11"/>
+        <circle class="c12" cx="145" cy="68" r="11"/>
+        <circle class="ctach" cx="215" cy="68" r="11"/>
+        <circle class="cpwm" cx="285" cy="68" r="11"/>
+        <text class="t-mono" x="75" y="120" text-anchor="middle">1 GND</text>
+        <text class="t-mono" x="145" y="120" text-anchor="middle">2 +12V</text>
+        <text class="t-mono" x="215" y="120" text-anchor="middle">3 TACO</text>
+        <text class="t-mono" x="285" y="120" text-anchor="middle">4 PWM</text>
+      </svg>
+      <p class="opt">Es el orden estándar de los ventiladores de PC. La guía de plástico abarca los pines 1 a 3, así que el pin 4 (PWM) es el que queda fuera. Los ventiladores de 3 pines no tienen pin 4.</p>
+    </section>
+    <section class="card">
+      <h2>Patillas de los transistores</h2>
+      <svg viewBox="0 0 360 160" role="img" aria-label="Vistos por la cara plana con las patillas hacia abajo: 2N7000 es S, G, D y BC547 es C, B, E, de izquierda a derecha.">
+        <path class="box" d="M20 20 H160 V80 H20 Z"/>
+        <text class="t-title" x="90" y="55" text-anchor="middle">2N7000</text>
+        <line class="w wgnd" x1="55" y1="80" x2="55" y2="118"/>
+        <line class="w wpwm" x1="90" y1="80" x2="90" y2="118"/>
+        <line class="w wpwm" x1="125" y1="80" x2="125" y2="118"/>
+        <text class="t-mono" x="55" y="138" text-anchor="middle">S</text>
+        <text class="t-mono" x="90" y="138" text-anchor="middle">G</text>
+        <text class="t-mono" x="125" y="138" text-anchor="middle">D</text>
+        <path class="box" d="M200 20 H340 V80 H200 Z"/>
+        <text class="t-title" x="270" y="55" text-anchor="middle">BC547</text>
+        <line class="w wpwm" x1="235" y1="80" x2="235" y2="118"/>
+        <line class="w wpwm" x1="270" y1="80" x2="270" y2="118"/>
+        <line class="w wgnd" x1="305" y1="80" x2="305" y2="118"/>
+        <text class="t-mono" x="235" y="138" text-anchor="middle">C</text>
+        <text class="t-mono" x="270" y="138" text-anchor="middle">B</text>
+        <text class="t-mono" x="305" y="138" text-anchor="middle">E</text>
+      </svg>
+      <p class="opt">Los dos vistos por la cara plana, con las patillas hacia abajo. Comprueba lo que pone en el propio transistor: el kit trae muchos modelos parecidos.</p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Conexiones, una a una</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Desde</th><th>Hasta</th><th>Notas</th></tr></thead>
+        <tbody>
+          <tr><td><span class="sw" style="background:var(--v12)"></span>Clema +</td><td>Ventilador pin 2</td><td>12 V directos</td></tr>
+          <tr><td><span class="sw" style="background:var(--gnd)"></span>Clema −</td><td>Ventilador pin 1, GND de la Pico (pin 18), S del 2N7000, GND del sensor</td><td>Todo a la misma línea de masa</td></tr>
+          <tr><td><span class="sw" style="background:var(--pwm)"></span><code>GP15</code> (pin 20)</td><td>Resistencia 4k7 → B del BC547</td><td>E del BC547 a GND · C del BC547 a la G del 2N7000</td></tr>
+          <tr><td><span class="sw" style="background:var(--v12)"></span>+12 V</td><td>Resistencia 10k → G del 2N7000</td><td>Arranque seguro: sin la Pico, ventiladores parados</td></tr>
+          <tr><td><span class="sw" style="background:var(--pwm)"></span>D del 2N7000</td><td>Ventilador pin 4 (PWM)</td><td>S del 2N7000 a GND</td></tr>
+          <tr><td><span class="sw" style="background:var(--tach)"></span><code>GP14</code> (pin 19)</td><td>Ventilador pin 3</td><td>Con 10k de ese cable a 3V3 (pin 36). 2 pulsos por vuelta</td></tr>
+          <tr><td><span class="sw" style="background:var(--data)"></span><code>GP16</code> (pin 21)</td><td>Sensor DQ (datos)</td><td>Con 4k7 de ese cable a 3V3</td></tr>
+          <tr><td><span class="sw" style="background:var(--v33)"></span><code>3V3</code> (pin 36)</td><td>Sensor VDD y las dos resistencias pull-up</td><td>No usar para nada de 5 o 12 V</td></tr>
+          <tr><td><span class="sw" style="background:var(--v5)"></span>Micro-USB</td><td>Cargador de móvil 5 V o el PC</td><td>Alimenta solo la Pico</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Lista de compra</h2>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Pieza</th><th>Busca como</th></tr></thead>
+          <tbody>
+            <tr><td>Fuente 12 V, 2–3 A, 5,5×2,1</td><td><code>fuente 12V 2A 5.5x2.1</code></td></tr>
+            <tr><td>Clema DC hembra con tornillos</td><td><code>conector DC hembra 5.5x2.1 bornero</code></td></tr>
+            <tr><td>Alargador ventilador 4 pines (para cortar)</td><td><code>alargador ventilador 4 pin PWM</code></td></tr>
+            <tr><td>Transistores 2N7000 y BC547</td><td>kit de transistores (en la cesta)</td></tr>
+            <tr><td>Resistencias 4k7 y 2 × 10k</td><td>kit de resistencias (en la cesta)</td></tr>
+            <tr><td>Protoboard y cables dupont</td><td><code>kit protoboard dupont</code></td></tr>
+            <tr><td>Tira de pines (si la Pico no los trae)</td><td><code>tira pines 2.54</code></td></tr>
+            <tr><td class="opt">Más adelante: sensor (según dónde vaya)</td><td class="opt"><code>DS18B20 sumergible silicona</code> o <code>MAX31855 termopar K</code></td></tr>
+            <tr><td class="opt">Opcional: reductor 12→5 V + diodo 1N5819</td><td class="opt">solo para usar un único enchufe</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Antes de enchufar la fuente</h2>
+      <ol class="check">
+        <li>Fuente desenchufada mientras cableas.</li>
+        <li>Comprueba con el polímetro que la clema da +12 V en el borne que crees.</li>
+        <li>Revisa que ningún cable de 12 V llega a la fila de pines de la Pico.</li>
+        <li>Conecta primero la Pico por USB y carga el programa. Con la fuente apagada los ventiladores no giran, y a la Pico no le pasa nada.</li>
+        <li>Enchufa la fuente y comprueba que el programa lee las rpm y que la velocidad cambia al variar el PWM.</li>
+      </ol>
+    </section>
+  </div>
+</div>
