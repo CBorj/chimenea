@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montaje en protoboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE: hoja de taller, directa, para montar con la placa delante
+   IDEA: la propia protoboard de 400 puntos vista desde arriba, como en las fotos (USB arriba)
+   PICTURE: la placa dibujada agujero a agujero con la Pico, los transistores, las resistencias y los cables de sus colores
+   COLOUR and TYPE: fondo de mesa claro u oscuro, placa siempre blanca; Space Grotesk titulos, Inter texto, JetBrains Mono agujeros
+   LAYOUT: dibujo a la izquierda y lo que cambia a la derecha; debajo la tabla agujero por agujero y las comprobaciones */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f5f4f1,#161513);--panel:light-dark(#fff,#1f1e1b);--ink:light-dark(#1f1d1a,#ece9e3);
+  --muted:light-dark(#6b665e,#a39d93);--line:light-dark(#d9d5cc,#38352f);
+  --warn-bg:light-dark(#fff3d6,#3a2e10);--warn-fg:light-dark(#6b4a00,#f5d48a);
+  --ok-bg:light-dark(#e3f4ea,#12291c);--ok-fg:light-dark(#1f6b3f,#8fdcae);
+  --under:light-dark(rgba(255,255,255,.85),rgba(236,233,227,.55));}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px) 56px;display:grid;gap:28px}
+h1,h2{font-family:"Space Grotesk","Segoe UI",sans-serif;margin:0;text-wrap:balance;line-height:1.1}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:20px}
+p{margin:0;max-width:68ch}.lead{color:var(--muted)}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
+.board svg{display:block;width:100%;height:auto}
+.side{display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:10px}
+.warn{background:var(--warn-bg);color:var(--warn-fg);border-radius:12px;padding:16px 18px;display:grid;gap:8px}
+.ok{background:var(--ok-bg);color:var(--ok-fg);border-radius:12px;padding:16px 18px;display:grid;gap:6px}
+.warn strong,.ok strong{font-family:"Space Grotesk",sans-serif;font-size:17px}
+ul,ol{margin:0;padding-left:1.25em;display:grid;gap:6px}
+code,.mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:13.5px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:24px;height:5px;border-radius:3px;display:inline-block;box-shadow:0 0 0 1px var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Space Grotesk",sans-serif;font-weight:500;color:var(--muted);font-size:13px}
+td:first-child{white-space:nowrap}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px;box-shadow:0 0 0 1px var(--line)}
+tr.key td{background:var(--warn-bg);color:var(--warn-fg)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+svg text{font-family:Inter,"Segoe UI",sans-serif}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:8px">
+    <h1>Tu protoboard, como debería quedar</h1>
+    <p class="lead">Hecho a partir de tus fotos: la placa de 400 puntos con la USB de la Pico hacia arriba, la Pico en las columnas c y h (filas 11 a 30), el BC547 en la columna g y el 2N7000 en la c, en las filas 5 a 9, y tus colores de cable. Actualizado con tus fotos del montaje que funciona. Donde las fotos no dejaban ver un agujero, lo he puesto como tiene que ir.</p>
+  </header>
+
+  <div class="top">
+    <figure class="board" style="margin:0">
+      <svg id="pb" viewBox="0 0 840 1060" role="img" aria-label="Protoboard vista desde arriba con la USB de la Pico arriba. La Pico ocupa las filas 11 a 30 en las columnas c y h. Abajo, el BC547 en g7, g8 y g9 y el 2N7000 en c5, c6 y c7, unidos por un puente de f7 a d6. Raíl derecho exterior rojo con 12 V, raíl derecho interior azul con GND, raíl izquierdo interior rojo con 3,3 V y raíl izquierdo exterior azul con GND. Los dos ventiladores abajo y la fuente a la derecha. Debajo de la fuente, el sensor de temperatura DS18B20: datos a a11 (GP16), alimentación a a9, que recibe 3,3 V por un puente naranja desde b26, con una 4k7 de b9 a b11, y GND al raíl derecho interior. A la izquierda, la pantalla OLED: GND a j23 (pin 8), VCC (rojo) al raíl de 3,3 V, SCL (amarillo) a j24 (GP5) y SDA (azul) a j25 (GP4)."></svg>
+    </figure>
+
+    <div class="side">
+      <div class="warn" role="note">
+        <strong>El puente que no puede faltar</strong>
+        <p>El cable de <b>f7 a d6</b> es lo único que cruza la ranura central: une el C del BC547 con la G del 2N7000. Si se suelta, la 10k deja la puerta a 12 V y <b>los ventiladores van siempre a tope</b>, digas lo que digas desde la Pico.</p>
+      </div>
+      <div class="card">
+        <h2>Qué va en cada raíl</h2>
+        <ul>
+          <li><b>Derecho exterior, línea roja: +12 V.</b> Solo el + de la fuente, el + del módulo USB, el pin 2 (rojo) de los ventiladores y la resistencia de 10k de la puerta.</li>
+          <li><b>Derecho interior, línea azul: GND.</b> El − de la fuente, el pin 1 (negro) de los ventiladores, la S del 2N7000 y el GND del sensor.</li>
+          <li><b>Izquierdo interior, línea roja: 3,3 V.</b> Solo el pin 36 de la Pico, las dos 10k de los tacómetros y el VCC de la pantalla. <b>Aquí nunca llegan los 12 V.</b></li>
+          <li><b>Izquierdo exterior, línea azul: GND.</b> El GND de la Pico y la E del BC547. Va unido al GND derecho con un puente por arriba.</li>
+        </ul>
+      </div>
+      <div class="warn" role="note">
+        <strong>La Pico se alimenta de la fuente, a través del módulo USB</strong>
+        <p>Los 12 V <b>nunca</b> van directos a la Pico: la queman. Van al módulo, que los baja a 5 V, y de ahí a la Pico con un cable USB.</p>
+      </div>
+      <div class="card">
+        <h2>Los transistores</h2>
+        <p>Con la USB de la Pico arriba, como en el dibujo, <b>las letras de los dos transistores miran a la derecha</b>, hacia la columna a. Así quedan:</p>
+        <ul>
+          <li><b>BC547:</b> C en g7, B en g8, E en g9.</li>
+          <li><b>2N7000:</b> S en c5, G en c6, D en c7.</li>
+        </ul>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:#e53935"></i>+12 V</span>
+        <span><i style="background:#0a9a8a"></i>USB 5 V</span>
+        <span><i style="background:#222"></i>GND</span>
+        <span><i style="background:#ff8c1a"></i>3,3 V</span>
+        <span><i style="background:#f2c200"></i>PWM · C → G · SCL</span>
+        <span><i style="background:#ffffff"></i>Tacómetro</span>
+        <span><i style="background:#1e5bd8"></i>SDA</span>
+      </div>
+      <p class="lead" style="font-size:14px">El 3,3 V lo he dibujado en naranja para no confundirlo con los 12 V. Si no tienes cable naranja, usa un rojo y márcalo con cinta.</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>Agujero por agujero</h2>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Cable o pieza</th><th>Desde</th><th>Hasta</th><th>Para qué</th></tr></thead>
+        <tbody id="tabla"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Antes de enchufar la fuente (polímetro en modo pitido, todo desenchufado)</h2>
+      <ol>
+        <li><b>+ de la fuente ↔ − de la fuente:</b> NO debe pitar.</li>
+        <li><b>+ de la fuente ↔ pin 36 de la Pico (a26):</b> NO debe pitar.</li>
+        <li><b>− de la fuente ↔ GND de la Pico (j13):</b> SÍ debe pitar.</li>
+        <li><b>b5 (S del 2N7000) ↔ − de la fuente:</b> SÍ debe pitar.</li>
+        <li><b>Pin 4 de cada ventilador ↔ c7 (D):</b> SÍ debe pitar.</li>
+        <li><b>Los dos extremos de cada raíl:</b> SÍ debe pitar. Algunas placas tienen los raíles partidos por la mitad.</li>
+      </ol>
+    </section>
+    <section class="ok">
+      <strong>Qué tiene que pasar al enchufarla</strong>
+      <ul>
+        <li>Con la Pico en <code>vel 0</code> o sin la Pico: <b>los dos ventiladores quietos</b>.</li>
+        <li>Con <code>vel 30</code>: giran despacio y <code>rpm</code> marca unas 750–900 en los dos.</li>
+        <li>Con <code>vel 100</code>: a tope, unas 2500 rpm.</li>
+        <li>Si sueltas el pin 4 de un ventilador, ese se va a tope. Sirve para comprobar que le llegan los 12 V.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const s=document.getElementById('pb');
+const P=26,TOP=110;
+const X={Lm:190,Lp:216,j:270,i:296,h:322,g:348,f:374,e:452,d:478,c:504,b:530,a:556,Rm:610,Rp:636};
+const Y=r=>TOP+(30-r)*P;
+const C={red:'#e53935',blk:'#222',org:'#ff8c1a',blu:'#1e5bd8',grn:'#0a9a8a',yel:'#f2c200',wht:'#ffffff',sda:'#8e44ad',scl:'#d81b60'};
+let out='';
+const add=t=>{out+=t};
+
+/* placa */
+add(`<rect x="160" y="80" width="505" height="816" rx="10" fill="#f4f3ef" stroke="#cfcac0"/>`);
+add(`<rect x="${X.f+14}" y="80" width="${X.e-X.f-28}" height="816" fill="#e4e1da"/>`);
+for(const [x,c] of [[177,'#3b82d6'],[229,'#e0565b'],[597,'#3b82d6'],[649,'#e0565b']])
+  add(`<line x1="${x}" y1="92" x2="${x}" y2="884" stroke="${c}" stroke-width="2"/>`);
+for(const [x,t,c] of [[177,'−','#3b82d6'],[229,'+','#e0565b'],[597,'−','#3b82d6'],[649,'+','#e0565b']])
+  add(`<text x="${x}" y="${Y(1)+30}" text-anchor="middle" font-size="16" font-weight="700" fill="${c}">${t}</text>`);
+const cols=['Lm','Lp','j','i','h','g','f','e','d','c','b','a','Rm','Rp'];
+for(let r=1;r<=30;r++){
+  for(const c of cols) add(`<rect x="${X[c]-3.5}" y="${Y(r)-3.5}" width="7" height="7" rx="1" fill="#8d877c"/>`);
+  add(`<text x="243" y="${Y(r)+3.5}" text-anchor="middle" font-size="10" fill="#6b665e">${r}</text>`);
+  add(`<text x="583" y="${Y(r)+3.5}" text-anchor="middle" font-size="10" fill="#6b665e">${r}</text>`);
+}
+for(const c of ['j','i','h','g','f','e','d','c','b','a'])
+  add(`<text x="${X[c]}" y="${Y(1)+30}" text-anchor="middle" font-size="12" font-family="JetBrains Mono,monospace" fill="#6b665e">${c}</text>`);
+
+/* cables: subrayado claro + color */
+const wire=(d,col)=>{add(`<path d="${d}" fill="none" stroke="${col===C.wht?'#8d877c':'var(--under)'}" stroke-width="7.5" stroke-linecap="round"/>`);
+  add(`<path d="${d}" fill="none" stroke="${col}" stroke-width="4.5" stroke-linecap="round"/>`)};
+const end=(x,y,col)=>add(`<circle cx="${x}" cy="${y}" r="5.5" fill="#1b1b1b" stroke="${col}" stroke-width="2"/>`);
+const jump=(c1,r1,c2,r2,col,cx,cy)=>{const [x1,y1]=[X[c1],Y(r1)],[x2,y2]=[X[c2],Y(r2)];
+  wire(`M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}`,col);end(x1,y1,col);end(x2,y2,col)};
+
+/* resistencias */
+const res=(x1,y1,x2,y2,bands)=>{const mx=(x1+x2)/2,my=(y1+y2)/2,a=Math.atan2(y2-y1,x2-x1)*180/Math.PI;
+  add(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#9aa0a6" stroke-width="2"/>`);
+  let g=`<g transform="translate(${mx} ${my}) rotate(${a})"><rect x="-15" y="-5.5" width="30" height="11" rx="5" fill="#e8d3a6" stroke="#b79a62"/>`;
+  bands.forEach((b,k)=>{g+=`<rect x="${-11+k*5.2}" y="-5.5" width="2.6" height="11" fill="${b}"/>`});
+  add(g+'</g>');
+  for(const [x,y] of [[x1,y1],[x2,y2]]) add(`<circle cx="${x}" cy="${y}" r="3" fill="#9aa0a6"/>`)};
+const R10K=['#7b4a1e','#111','#111','#d32f2f','#7b4a1e'],R4K7=['#f2c200','#7e3fb0','#111','#7b4a1e','#7b4a1e'];
+
+/* transistor con la cara plana (letras) a la derecha */
+const tr=(col,r0,name,legs)=>{const x=X[col],yt=Y(r0+2),yb=Y(r0),ry=(yb-yt)/2+10;
+  add(`<path d="M${x+7} ${yt-11} L${x+7} ${yb+11} L${x-4} ${yb+11} Q${x-22} ${(yt+yb)/2} ${x-4} ${yt-11} Z" fill="#1b1b1b"/>`);
+  add(`<text transform="translate(${x-6} ${(yt+yb)/2}) rotate(-90)" text-anchor="middle" font-size="9" font-weight="600" fill="#fff">${name}</text>`);
+  legs.forEach((l,k)=>{add(`<circle cx="${x}" cy="${Y(r0+k)}" r="2.6" fill="#c9c9c9"/>`);
+    add(`<text x="${x+14}" y="${Y(r0+k)+4}" font-size="12" font-weight="700" font-family="JetBrains Mono,monospace" fill="#333">${l}</text>`)})};
+
+/* Pico */
+add(`<rect x="${X.h-16}" y="${Y(30)-14}" width="${X.c-X.h+32}" height="${Y(11)-Y(30)+28}" rx="6" fill="#1f7a3a"/>`);
+add(`<rect x="395" y="64" width="36" height="34" rx="4" fill="#bfc4c9" stroke="#8d9399"/>`);
+for(let r=11;r<=30;r++) for(const c of ['h','c']) add(`<circle cx="${X[c]}" cy="${Y(r)}" r="5" fill="#d9b23f" stroke="#7a5f12"/><circle cx="${X[c]}" cy="${Y(r)}" r="2" fill="#1f7a3a"/>`);
+add(`<text transform="translate(413 ${(Y(30)+Y(11))/2}) rotate(-90)" text-anchor="middle" font-size="18" font-weight="700" fill="#e8f5ec" font-family="Space Grotesk,sans-serif">Raspberry Pi Pico H</text>`);
+const pl=(c,r,t)=>add(`<text x="${c==='h'?X.h+12:X.c-12}" y="${Y(r)+4}" text-anchor="${c==='h'?'start':'end'}" font-size="11" font-weight="600" fill="#fff" font-family="JetBrains Mono,monospace">${t}</text>`);
+pl('h',11,'GP15 · 20');pl('h',12,'GP14 · 19');pl('h',13,'GND · 18');pl('h',14,'GP13 · 17');pl('h',30,'pin 1');
+pl('c',11,'GP16 · 21');pl('c',26,'3V3 · 36');pl('c',28,'GND · 38');pl('c',30,'pin 40');
+
+/* componentes */
+tr('g',7,'BC547',['C','B','E']);
+tr('c',5,'2N7000',['S','G','D']);
+res(X.i,Y(11),X.i,Y(8),R4K7);
+res(X.a,Y(6),X.Rp,Y(5),R10K);
+res(X.j,Y(12),X.Lp,Y(11),R10K);
+res(X.j,Y(14),X.Lp,Y(15),R10K);
+
+/* puentes en la placa */
+jump('f',7,'d',6,C.yel,413,760);
+jump('j',9,'Lm',9,C.blk,230,690);
+jump('j',13,'Lm',13,C.blk,230,520);
+jump('b',5,'Rm',3,C.blk,583,860);
+jump('a',26,'Lp',29,C.org,390,150);
+jump('Lm',30,'Rm',30,C.blk,400,-10);
+
+
+/* modulo 12 V -> USB 5 V: alimenta la Pico por su micro-USB con un cable normal */
+add(`<rect x="700" y="150" width="130" height="150" rx="8" fill="var(--bg)" stroke="var(--muted)"/>`);
+add(`<rect x="740" y="134" width="50" height="22" rx="3" fill="#bfc4c9" stroke="#8d9399"/>`);
+add(`<text x="765" y="184" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--ink)">Módulo USB</text>`);
+add(`<text x="765" y="202" text-anchor="middle" font-size="12" style="fill:var(--ink)">12 V → USB 5 V</text>`);
+add(`<text x="765" y="218" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">ZL051LUM</text>`);
+[['+',266],['−',288]].forEach(([t,y])=>add(`<text x="710" y="${y+5}" font-size="14" font-weight="700" style="fill:var(--ink)">${t}</text>`));
+wire('M413 64 C413 20 765 10 765 134',C.grn);
+add(`<text x="640" y="24" text-anchor="middle" font-size="12" font-weight="600" style="fill:var(--ink)">cable USB</text>`);
+wire(`M700 266 Q670 266 ${X.Rp} ${Y(23)}`,C.red);end(X.Rp,Y(23),C.red);
+wire(`M700 288 Q660 300 ${X.Rm} ${Y(21)}`,C.blk);end(X.Rm,Y(21),C.blk);
+
+/* fuente */
+add(`<rect x="700" y="380" width="125" height="90" rx="8" fill="var(--bg)" stroke="var(--muted)"/>`);
+add(`<text x="762" y="404" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--ink)">Fuente 12 V</text>`);
+add(`<text x="762" y="421" text-anchor="middle" font-size="11" style="fill:var(--muted)">+ = hilo central</text>`);
+add(`<text x="712" y="446" font-size="13" font-weight="700" fill="${C.red}">+</text><text x="712" y="463" font-size="13" font-weight="700" style="fill:var(--ink)">−</text>`);
+wire(`M700 441 Q670 441 ${X.Rp} ${Y(18)}`,C.red);end(X.Rp,Y(18),C.red);
+wire(`M700 458 Q660 470 ${X.Rm} ${Y(16)}`,C.blk);end(X.Rm,Y(16),C.blk);
+
+/* ventiladores */
+const fan=(x0,name,tx,tgt)=>{
+  add(`<rect x="${x0}" y="945" width="190" height="70" rx="8" fill="var(--bg)" stroke="var(--muted)"/>`);
+  add(`<text x="${x0+95}" y="1000" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--ink)">${name}</text>`);
+  const lab=['1 GND','2 +12V','3 TACO','4 PWM'];
+  ['blk','red','wht','yel'].forEach((k,n)=>{add(`<text x="${x0+22+n*44}" y="972" text-anchor="middle" font-size="9.5" style="fill:var(--muted)">${lab[n]}</text>`)});
+  const [bx,rx,gx,ux]=[x0+22,x0+66,x0+110,x0+154];
+  const rr=tgt.r12, rb=tgt.gnd;
+  wire(`M${rx} 945 C${rx} 910 ${tgt.rx} 935 ${tgt.rx} ${Y(rr)+40} Q${tgt.rx} ${Y(rr)} ${X.Rp} ${Y(rr)}`,C.red);end(X.Rp,Y(rr),C.red);
+  wire(`M${bx} 945 C${bx} 915 ${tgt.bx} 930 ${tgt.bx} ${Y(rb)+40} Q${tgt.bx} ${Y(rb)} ${X.Rm} ${Y(rb)}`,C.blk);end(X.Rm,Y(rb),C.blk);
+  wire(`M${gx} 945 C${gx} 920 ${tgt.gx} 950 ${tgt.gx} ${Y(tgt.taco)+60} Q${tgt.gx} ${Y(tgt.taco)+8} ${X.i} ${Y(tgt.taco)}`,C.wht);end(X.i,Y(tgt.taco),C.wht);
+  wire(`M${ux} 945 C${ux} 905 ${X[tgt.pwm]+tgt.px} ${Y(3)} ${X[tgt.pwm]} ${Y(7)}`,C.yel);end(X[tgt.pwm],Y(7),C.yel);
+};
+fan(165,'Ventilador 1',0,{r12:7,gnd:7,rx:688,bx:674,gx:132,taco:12,pwm:'e',px:-30});
+fan(395,'Ventilador 2',0,{r12:8,gnd:8,rx:716,bx:702,gx:112,taco:14,pwm:'a',px:40});
+
+/* pantalla OLED I2C: SDA GP4 (h25), SCL GP5 (h24), GND pin 8 (h23), VCC al raíl de 3,3 V */
+add(`<rect x="8" y="196" width="140" height="150" rx="8" fill="#111" stroke="var(--muted)"/>`);
+add(`<rect x="22" y="208" width="112" height="56" rx="3" fill="#1b2a4a"/>`);
+add(`<text x="78" y="232" text-anchor="middle" font-size="12" font-weight="700" fill="#cfe3ff">OLED 0,96"</text>`);
+add(`<text x="78" y="250" text-anchor="middle" font-size="10" fill="#cfe3ff">I²C · 128×64</text>`);
+[['GND',C.blk],['VCC',C.red],['SCL',C.yel],['SDA',C.blu]].forEach(([t,c],k)=>{
+  add(`<text x="24" y="${286+k*16}" font-size="11" font-weight="700" fill="#fff">${t}</text>`);
+  add(`<circle cx="134" cy="${282+k*16}" r="3.5" fill="#d9b23f"/>`)});
+wire(`M134 282 Q200 300 ${X.j} ${Y(23)}`,C.blk);end(X.j,Y(23),C.blk);
+wire(`M134 298 Q175 318 ${X.Lp} ${Y(22)}`,C.red);end(X.Lp,Y(22),C.red);
+wire(`M134 314 Q230 300 ${X.j} ${Y(24)}`,C.yel);end(X.j,Y(24),C.yel);
+wire(`M134 330 Q240 330 ${X.j} ${Y(25)}`,C.blu);end(X.j,Y(25),C.blu);
+pl('h',25,'GP4 · 6');pl('h',24,'GP5 · 7');pl('h',23,'GND · 8');
+
+/* sensor de temperatura DS18B20 en GP16 (c11) */
+jump('b',26,'c',9,C.org,600,430);
+res(X.b,Y(9),X.b,Y(11),R4K7);
+add(`<rect x="700" y="560" width="125" height="110" rx="8" fill="var(--bg)" stroke="var(--muted)"/>`);
+add(`<text x="762" y="584" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--ink)">DS18B20</text>`);
+add(`<text x="762" y="600" text-anchor="middle" font-size="11" style="fill:var(--muted)">temperatura</text>`);
+add(`<text x="710" y="622" font-size="11" style="fill:var(--ink)">amarillo · DQ</text>`);
+add(`<text x="710" y="640" font-size="11" style="fill:var(--ink)">rojo · VDD 3,3 V</text>`);
+add(`<text x="710" y="658" font-size="11" style="fill:var(--ink)">negro · GND</text>`);
+wire(`M700 618 Q640 600 ${X.a} ${Y(11)}`,C.yel);end(X.a,Y(11),C.yel);
+wire(`M700 636 Q650 660 ${X.a} ${Y(9)}`,C.org);end(X.a,Y(9),C.org);
+wire(`M700 654 Q660 640 ${X.Rm} ${Y(10)}`,C.blk);end(X.Rm,Y(10),C.blk);
+
+s.innerHTML=out;
+
+/* tabla */
+const T=[
+ ['pieza','Raspberry Pi Pico','filas 11–30, columnas c y h','USB hacia arriba','Pin 1 arriba a la izquierda (h30); GP15 en h11'],
+ ['#e53935','Rojo · + de la fuente','+ de la fuente (hilo central)','raíl derecho exterior (+)','12 V. No va a ningún otro sitio de la placa'],
+ ['#222','Negro · − de la fuente','− de la fuente (malla)','raíl derecho interior (−)','GND común'],
+ ['pieza','Módulo USB ZL051LUM','fuera de la placa, a la derecha','+ y − por un lado, USB por el otro','Medir 5 V en el USB ANTES de enchufar la Pico','key'],
+ ['#e53935','Rojo · + del módulo','raíl derecho exterior (+12 V), fila 23','+ del módulo',''],
+ ['#222','Negro · − del módulo','raíl derecho interior (−), fila 21','− del módulo',''],
+ ['#0a9a8a','Cable USB','USB del módulo','micro-USB de la Pico','Mejor uno de solo carga'],
+ ['#222','Negro · puente de GND','raíl izquierdo exterior (−), fila 30','raíl derecho interior (−), fila 30','Une las dos masas, por encima de la USB'],
+ ['#ff8c1a','Naranja · 3,3 V','a26 (pin 36 · 3V3)','raíl izquierdo interior (+), fila 29','Solo 3,3 V. Por encima de la Pico'],
+ ['#222','Negro · GND de la Pico','j13 (pin 18 · GND)','raíl izquierdo exterior (−)',''],
+ ['pieza','BC547','g7 = C · g8 = B · g9 = E','letras a la derecha',''],
+ ['#f2c200','Resistencia 4k7','i11 (GP15)','i8 (B del BC547)','Amarillo-violeta-negro-marrón-marrón'],
+ ['#222','Negro · E del BC547','j9','raíl izquierdo exterior (−)',''],
+ ['#f2c200','Puente · C → G','f7 (C del BC547)','d6 (G del 2N7000)','Cruza la ranura central. Sin él la Pico no controla nada','key'],
+ ['pieza','2N7000','c5 = S · c6 = G · c7 = D','letras a la derecha',''],
+ ['#7b4a1e','Resistencia 10k · puerta','a6 (G del 2N7000)','raíl derecho exterior (+12 V)','Arranque seguro: sin la Pico, ventiladores parados'],
+ ['#222','Negro · S del 2N7000','b5 (S)','raíl derecho interior (−)',''],
+ ['#f2c200','Amarillo · PWM ventilador 1','e7 (D)','pin 4 del ventilador 1',''],
+ ['#f2c200','Amarillo · PWM ventilador 2','a7 (D)','pin 4 del ventilador 2',''],
+ ['#ffffff','Blanco · TACO ventilador 1','i12 (GP14)','pin 3 del ventilador 1','Con 10k de j12 al raíl izquierdo interior (3,3 V)'],
+ ['#ffffff','Blanco · TACO ventilador 2','i14 (GP13)','pin 3 del ventilador 2','Con 10k de j14 al raíl izquierdo interior (3,3 V)'],
+ ['#e53935','Rojo · pin 2 de cada ventilador','pin 2 (+12 V)','raíl derecho exterior (+)','Filas 7 y 8 en el dibujo; vale cualquier fila del raíl'],
+ ['#222','Negro · pin 1 de cada ventilador','pin 1 (GND, raya blanca)','raíl derecho interior (−)',''],
+ ['#ff8c1a','Naranja · 3,3 V para el sensor','b26 (pin 36 · 3V3)','c9','Lleva los 3,3 V a la fila 9, debajo de la Pico'],
+ ['#f2c200','Resistencia 4k7 · sensor','b9 (3,3 V)','b11 (GP16)','Pull-up del bus del sensor. Sin ella no lee'],
+ ['#f2c200','Amarillo del sensor · DQ','DQ del DS18B20','a11 (GP16 · pin 21)','Datos'],
+ ['#ff8c1a','Rojo del sensor · VDD','VDD del DS18B20','a9 (3,3 V)','A 3,3 V, NUNCA al raíl de +12 V aunque el cable sea rojo','key'],
+ ['#222','Negro del sensor · GND','GND del DS18B20','raíl derecho interior (−), fila 10',''],
+ ['pieza','Pantalla OLED 0,96" I²C','fuera de la placa, a la izquierda','pines GND · VCC · SCL · SDA','Chip SSD1306 o SH1106. Lleva sus propias resistencias de I²C'],
+ ['#222','Negro · GND de la OLED','GND de la OLED','j23 (pin 8 · GND)',''],
+ ['#e53935','Rojo · VCC de la OLED','VCC de la OLED','raíl izquierdo interior (3,3 V), fila 22','Es rojo pero va a 3,3 V: el raíl de la IZQUIERDA. Nunca al +12 V de la derecha','key'],
+ ['#f2c200','Amarillo · SCL','SCL de la OLED','j24 (GP5 · pin 7)','Reloj del I²C'],
+ ['#1e5bd8','Azul · SDA','SDA de la OLED','j25 (GP4 · pin 6)','Datos del I²C'],
+];
+const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+document.getElementById('tabla').innerHTML=T.map(([col,a,b,c,d,k])=>`<tr${k?' class="key"':''}><td>${col==='pieza'?'<span class="sw" style="background:#1b1b1b"></span>':`<span class="sw" style="background:${col}"></span>`}${esc(a)}</td><td class="mono">${esc(b)}</td><td class="mono">${esc(c)}</td><td>${esc(d)}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

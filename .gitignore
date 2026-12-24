@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 *.uf2
 .claude/settings.local.json
+datos/
+red.json
+.chimenea.json

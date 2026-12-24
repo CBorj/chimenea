@@ -1,0 +1,188 @@
+<title>Caja del controlador de la chimenea</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Kalam:wght@400;700&display=swap">
+<style>
+/* Layout: cuaderno de taller - boceto recomendado grande con su interior y conexiones; dos alternativas debajo */
+:root {
+  --paper: #f4f3ee; --sheet: #fbfaf6; --ink: #2a2d33; --muted: #6a6d72; --grid: #e3e5e0; --rule: #d6d7d0;
+  --pencil: #2f6bb3; --pencil-soft: #d7e5f5; --face-top: #ffffff; --face-front: #eceee9; --face-side: #dfe2dc;
+  --hole: #c5c9c2; --screen: #1d2430; --glyph: #8fd3ff; --good: #2f7d4f; --bad: #b0502f;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --f-hand: "Kalam", "Segoe Print", "Comic Sans MS", cursive;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #15171a; --sheet: #1c1f23; --ink: #e4e6e9; --muted: #9aa0a6; --grid: #262a2f; --rule: #33383e;
+  --pencil: #7fb0ec; --pencil-soft: #1f3550; --face-top: #2a2e34; --face-front: #23272c; --face-side: #1d2025;
+  --hole: #3a4047; --screen: #0b0e13; --glyph: #8fd3ff; --good: #6cc790; --bad: #ec8f6c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #15171a; --sheet: #1c1f23; --ink: #e4e6e9; --muted: #9aa0a6; --grid: #262a2f; --rule: #33383e;
+  --pencil: #7fb0ec; --pencil-soft: #1f3550; --face-top: #2a2e34; --face-front: #23272c; --face-side: #1d2025;
+  --hole: #3a4047; --screen: #0b0e13; --glyph: #8fd3ff; --good: #6cc790; --bad: #ec8f6c; color-scheme: dark }
+
+body { background: var(--paper); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 32px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); letter-spacing: -0.01em; }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 500; }
+p { margin: 0; max-width: 70ch; }
+.lead { color: var(--muted); }
+header { display: grid; gap: 8px; }
+.fits { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.fits span { font-size: 12.5px; border: 1px solid var(--rule); border-radius: 999px; padding: 2px 10px; color: var(--muted); }
+
+.sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; display: grid; overflow: hidden; }
+.sheet.main { border-color: var(--pencil); }
+.sheet-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 18px 20px 4px; }
+.tag { font-family: var(--f-hand); font-size: 1.5rem; color: var(--pencil); line-height: 1; }
+.badge { font-size: 12px; background: var(--pencil); color: var(--sheet); border-radius: 999px; padding: 2px 10px; }
+.sheet-head p { color: var(--muted); flex-basis: 100%; }
+.drawing { overflow-x: auto; background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 20px 20px; border-block: 1px solid var(--rule); margin-top: 12px; }
+.drawing svg { display: block; width: 100%; min-width: 680px; height: auto; color: var(--ink); }
+.insets { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); border-bottom: 1px solid var(--rule); }
+.inset { padding: 14px 20px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.inset + .inset { border-left: 1px solid var(--rule); }
+.inset svg { width: 100%; max-width: 420px; height: auto; color: var(--ink); }
+
+svg text { font-family: var(--f-hand); fill: currentColor; }
+svg .note { font-size: 13px; }
+svg .small { font-size: 11px; fill: var(--muted); }
+svg .dimt { font-size: 12px; fill: var(--pencil); font-family: var(--f-body); }
+svg .f-top { fill: var(--face-top); stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+svg .f-front { fill: var(--face-front); stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+svg .f-side { fill: var(--face-side); stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+svg .hole { fill: var(--hole); stroke: currentColor; stroke-width: 1.1; }
+svg .hole2 { fill: var(--sheet); stroke: currentColor; stroke-width: 0.9; }
+svg .pin { fill: currentColor; }
+svg .hole.acc, svg .part.acc { fill: var(--pencil-soft); stroke: var(--pencil); }
+svg .screen { fill: var(--screen); stroke: currentColor; stroke-width: 1.2; }
+svg .glyph { fill: var(--glyph); stroke: none; }
+svg .ln { fill: none; stroke: currentColor; stroke-width: 1.2; }
+svg .thin { stroke-width: 0.9; opacity: 0.75; }
+svg .dash { stroke-dasharray: 4 3; }
+svg .dim { stroke: var(--pencil); stroke-width: 0.9; fill: none; }
+svg .lead { fill: none; stroke: var(--muted); stroke-width: 0.9; }
+svg .leaddot { fill: var(--pencil); }
+svg .pcb { fill: var(--face-front); stroke: currentColor; stroke-width: 1.2; stroke-dasharray: 2 2; }
+svg .part { fill: var(--face-side); stroke: currentColor; stroke-width: 1.1; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px 28px; padding: 18px 20px 22px; }
+.facts > div { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.facts ul, .inset ul { margin: 0; padding-left: 1.1em; display: grid; gap: 3px; }
+.pro li::marker { color: var(--good); content: "+  "; }
+.con li::marker { color: var(--bad); content: "−  "; }
+dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--f-display); font-weight: 500; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+td.n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; border: 1px solid var(--rule); vertical-align: -1px; }
+.alts { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px; }
+@media (max-width: 520px) { .alts { grid-template-columns: 1fr; } }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.notes > div { display: grid; gap: 6px; align-content: start; }
+.notes ul { margin: 0; padding-left: 1.1em; display: grid; gap: 3px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Caja del controlador de la chimenea</h1>
+    <p class="lead">Versión 2: ahora la caja lleva una pantalla OLED de 1,3" y recibe el sensor de temperatura. El cable de 5 m pasa a tener 6 hilos (ventiladores y sensor) y entra por un único conector enchufable. Medidas exteriores en milímetros; hay que confirmarlas con las piezas reales.</p>
+    <div class="fits"><span>OLED 1,3" · placa 36 × 35 mm</span><span>Placa perforada 70 × 30 mm (cortada)</span><span>Pico 51 × 21 mm</span><span>Conector GX16 de 6 pines</span></div>
+  </header>
+
+  <section class="sheet main" aria-labelledby="c1-t">
+    <div class="sheet-head">
+      <span class="tag">Boceto 1</span>
+      <h2 id="c1-t">Consola inclinada</h2>
+      <span class="badge">la que propongo</span>
+      <p>La tapa en rampa deja la pantalla de cara a ti cuando estás sentado. Todas las conexiones salen por el lateral derecho, así que el frente queda limpio.</p>
+    </div>
+    <div class="drawing">{{CONSOLA}}</div>
+    <div class="insets">
+      <div class="inset"><h3>Interior, visto desde arriba</h3>{{CONSOLA_INT}}</div>
+      <div class="inset"><h3>Conector GX16 · cable de 6 hilos</h3>
+        <div class="tbl"><table>
+          <thead><tr><th>Pin</th><th>Hilo</th><th>Señal</th></tr></thead>
+          <tbody>
+            <tr><td class="n">1</td><td><span class="sw" style="background:#111"></span>negro</td><td>GND (común)</td></tr>
+            <tr><td class="n">2</td><td><span class="sw" style="background:#d33"></span>rojo</td><td>+12 V ventiladores</td></tr>
+            <tr><td class="n">3</td><td><span class="sw" style="background:#e8c21a"></span>amarillo</td><td>tacómetro → GP14</td></tr>
+            <tr><td class="n">4</td><td><span class="sw" style="background:#2f6bd3"></span>azul</td><td>PWM (desde el 2N7000)</td></tr>
+            <tr><td class="n">5</td><td><span class="sw" style="background:#fff"></span>blanco</td><td>3,3 V del sensor</td></tr>
+            <tr><td class="n">6</td><td><span class="sw" style="background:#2a9d4b"></span>verde</td><td>datos del sensor → GP16</td></tr>
+          </tbody>
+        </table></div>
+        <h3>Pantalla → Pico</h3>
+        <ul><li>VCC → 3V3 (pin 36) · GND → GND</li><li>SDA → GP4 (pin 6) · SCL → GP5 (pin 7)</li></ul>
+      </div>
+    </div>
+    <div class="facts">
+      <div><h3>Ficha</h3><dl>
+        <dt>Exterior</dt><dd>110 × 80 mm · 50 mm detrás, 22 mm delante</dd>
+        <dt>Dentro</dt><dd>placa perforada sobre 4 torretas; la OLED atornillada a la tapa</dd>
+        <dt>Cierre</dt><dd>4 tornillos M3 por debajo, sin tornillos a la vista</dd>
+        <dt>Impresión</dt><dd>base y tapa por separado; la tapa con la cara de la rampa sobre la cama</dd>
+      </dl></div>
+      <div><h3>A favor</h3><ul class="pro"><li>La pantalla se lee de un vistazo desde la silla</li><li>Un solo conector para los 5 m: la caja se desenchufa entera</li><li>Sitio de sobra para el circuito</li></ul></div>
+      <div><h3>En contra</h3><ul class="con"><li>Ocupa más mesa que las otras</li><li>La rampa pide más cuidado al modelar</li></ul></div>
+    </div>
+  </section>
+
+  <div class="alts">
+    <section class="sheet" aria-labelledby="c2-t">
+      <div class="sheet-head">
+        <span class="tag">Boceto 2</span>
+        <h2 id="c2-t">Compacta con pantalla en la tapa</h2>
+        <p>La caja B de antes, con la OLED en la tapa y el GX16 en el lateral. La pantalla se lee desde arriba.</p>
+      </div>
+      <div class="drawing">{{B}}</div>
+      <div class="facts">
+        <div><h3>Ficha</h3><dl><dt>Exterior</dt><dd>88 × 64 × 32 mm</dd><dt>Cierre</dt><dd>4 tornillos M3 en la tapa</dd></dl></div>
+        <div><h3>A favor</h3><ul class="pro"><li>La más pequeña</li><li>La más fácil de imprimir</li></ul></div>
+        <div><h3>En contra</h3><ul class="con"><li>Hay que asomarse para leer la pantalla</li></ul></div>
+      </div>
+    </section>
+    <section class="sheet" aria-labelledby="c3-t">
+      <div class="sheet-head">
+        <span class="tag">Boceto 3</span>
+        <h2 id="c3-t">Plana con imanes al PC</h2>
+        <p>La caja C de antes, con la pantalla en el frente y el GX16 en el lateral. Va pegada a la chapa de la torre.</p>
+      </div>
+      <div class="drawing">{{C}}</div>
+      <div class="facts">
+        <div><h3>Ficha</h3><dl><dt>Exterior</dt><dd>120 × 26 × 72 mm</dd><dt>Sujeción</dt><dd>4 imanes de 10 × 3 mm</dd></dl></div>
+        <div><h3>A favor</h3><ul class="pro"><li>No ocupa mesa</li><li>Pantalla en vertical, como un panel</li></ul></div>
+        <div><h3>En contra</h3><ul class="con"><li>Solo vale para torre de chapa</li><li>Por dentro va justa</li></ul></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="notes">
+    <div><h3>Compra extra para cualquiera</h3><ul>
+      <li>Conector GX16 de 6 pines, macho y hembra</li>
+      <li>Jack DC 5,5×2,1 de panel</li>
+      <li>Placa perforada de 70 × 50 mm, cortada a 70 × 30 en la consola</li>
+      <li>Insertos de latón y tornillos M3, más 4 tornillos M2 para la OLED</li>
+    </ul></div>
+    <div><h3>Impresión</h3><ul>
+      <li>PLA, paredes de 2 mm, relleno del 15 al 20 %</li>
+      <li>Holgura de 0,3 mm en encajes y en la ventana de la pantalla</li>
+      <li>La ventana se puede cerrar con un trozo de metacrilato fino</li>
+    </ul></div>
+    <div><h3>Antes de modelar</h3><ul>
+      <li>Medir la OLED que llegue: hay versiones con agujeros y zonas visibles distintas</li>
+      <li>Medir el GX16 y el diámetro exterior del cable de 6 hilos</li>
+    </ul></div>
+  </div>
+</div>

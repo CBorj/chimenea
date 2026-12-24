@@ -1,4 +1,4 @@
-"""Manda ordenes a la Pico de la chimenea por USB.
+"""Manda ordenes a la Pico de la chimenea, por USB o por Wi-Fi.
 
 Uso:
     python ventiladores.py vel 60
@@ -6,58 +6,47 @@ Uso:
     python ventiladores.py estado
     python ventiladores.py            (sin argumentos: modo interactivo)
 
-Busca sola la Pico (USB VID 2E8A). Con --puerto COM3 se fuerza el puerto.
-Necesita pyserial (viene con mpremote: python -m pip install --user mpremote).
+Si la Pico esta enchufada a este PC usa el USB; si no, el Wi-Fi.
+Para forzarlo: --wifi, --usb o --puerto COM3 delante de la orden.
+Por Wi-Fi basta con este fichero, conexion.py y .chimenea.json (ver README).
+Sale con codigo 1 si la Pico no responde o contesta ERR.
 """
 import sys
-import time
 
-import serial
-from serial.tools import list_ports
-
-VID_RASPBERRY = 0x2E8A
-
-
-def buscar_puerto():
-    for p in list_ports.comports():
-        if p.vid == VID_RASPBERRY:
-            return p.device
-    sys.exit("No encuentro la Pico por USB. Esta enchufada?")
-
-
-def enviar(ser, orden):
-    ser.reset_input_buffer()
-    ser.write((orden.strip() + "\n").encode())
-    fin = time.time() + 2
-    while time.time() < fin:
-        linea = ser.readline().decode(errors="replace").strip()
-        if linea.startswith(("OK", "ERR")):
-            return linea
-    return "ERR sin respuesta de la Pico"
+from conexion import SinConexion, buscar_puerto, por_usb, por_wifi
 
 
 def main():
     args = sys.argv[1:]
-    puerto = None
-    if len(args) >= 2 and args[0] == "--puerto":
-        puerto, args = args[1], args[2:]
-    puerto = puerto or buscar_puerto()
+    via, puerto = None, None
+    if args and args[0] in ("--wifi", "--usb"):
+        via, args = args[0][2:], args[1:]
+    elif len(args) >= 2 and args[0] == "--puerto":
+        via, puerto, args = "usb", args[1], args[2:]
+    if via is None:
+        puerto = buscar_puerto()
+        via = "usb" if puerto else "wifi"
 
-    # dsrdtr/rtscts apagados: abrir el puerto no reinicia la Pico
-    with serial.Serial(puerto, 115200, timeout=0.3) as ser:
-        if args:
-            print(enviar(ser, " ".join(args)))
-            return
-        print("Pico en %s. Ordenes: vel N | on | off | rpm | estado | salir" % puerto)
-        while True:
-            try:
-                orden = input("> ")
-            except (EOFError, KeyboardInterrupt):
-                break
-            if orden.strip().lower() in ("salir", "exit", "q"):
-                break
-            if orden.strip():
-                print(enviar(ser, orden))
+    def enviar(orden):
+        try:
+            return por_wifi(orden) if via == "wifi" else por_usb(orden, puerto)
+        except SinConexion as e:
+            return "ERR %s" % e
+
+    if args:
+        resp = enviar(" ".join(args))
+        print(resp)
+        sys.exit(0 if resp.startswith("OK") else 1)
+    print("Por %s. Ordenes: vel N | on | off | rpm | temp | auto T | manual | red | estado | salir" % via)
+    while True:
+        try:
+            orden = input("> ")
+        except (EOFError, KeyboardInterrupt):
+            break
+        if orden.strip().lower() in ("salir", "exit", "q"):
+            break
+        if orden.strip():
+            print(enviar(orden))
 
 
 if __name__ == "__main__":

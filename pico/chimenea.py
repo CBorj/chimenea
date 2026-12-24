@@ -1,0 +1,521 @@
+# Control de los ventiladores de la chimenea - Raspberry Pi Pico (MicroPython)
+#
+# AL ENCENDER (programa fijo, sin regular por temperatura):
+#   los dos ventiladores suben poco a poco de 0 a 100 % en 20 s, siguen 30 s al 100 %,
+#   bajan en 20 s al 80 %, siguen 5 minutos, bajan en 20 s al 20 % y ahi se quedan.
+#   La temperatura se sigue midiendo y se ve en la pantalla y con "temp" / "estado".
+#   El modo automatico NO arranca solo aunque estuviera guardado; se puede activar a
+#   mano con "auto T". Cualquier orden vel/on/off/auto cancela el programa de arranque.
+#
+# Ordenes por el puerto serie USB (una por linea):
+#   vel N    -> velocidad 0..100 %   (por debajo de 5 % el P14 Pro se para)
+#   on       -> vuelve a la ultima velocidad distinta de 0 (o 50 %)
+#   off      -> para los ventiladores
+#   rpm      -> rpm medidas en los dos ventiladores
+#   temp     -> temperatura del sensor DS18B20 en C ("--" si no hay sensor)
+#   estado   -> modo, velocidad, rpm, temperatura y uptime
+#   auto T   -> modo automatico: arrancan al llegar a T grados (se guarda en la Pico)
+#   auto     -> vuelve al modo automatico con el umbral guardado
+#   manual   -> deja el modo automatico (tambien vel, on y off pasan a manual)
+#   pantalla on|off -> enciende o apaga la OLED (sigue todo funcionando)
+#   red      -> estado del Wi-Fi e IP
+#   hist N   -> hasta 60 medidas guardadas a partir de la numero N (una por minuto, 24 h)
+#   prog on|off -> permite o no cambiar el programa por Wi-Fi (ver actualiza.py)
+#   wifi ... -> guarda red y clave; solo por USB, la manda pc/configurar.py
+#
+# Las mismas ordenes llegan por Wi-Fi, firmadas con una clave (ver red.py).
+#
+# Modo automatico: por debajo de T - 1 C, parados. Desde T, al 30 %, y subiendo
+# hasta el 100 % a T + 10 C. Entre T - 1 y T se quedan como esten (histeresis),
+# para que no arranquen y paren cada pocos segundos. Si el sensor falla, la
+# velocidad no cambia hasta que vuelva a leer.
+#   ?        -> ayuda
+# Cada respuesta es una linea que empieza por "OK " o "ERR ".
+#
+# Hardware (ver ../esquema.html):
+#   GP15 -> etapa de 2 transistores NO inversora -> pin 4 (PWM) del ventilador.
+#           Si la Pico no tiene corriente, la etapa deja el PWM a 0 % = ventiladores parados.
+#   GP14 <- pin 3 (tacometro) del ventilador 1, con 10k a 3V3. 2 pulsos por vuelta.
+#   GP13 <- pin 3 (tacometro) del ventilador 2, con su propia 10k a 3V3.
+#   Los dos ventiladores van en estrella: comparten +12 V, GND y PWM.
+#   GP16 <> DQ del sensor DS18B20 (1-Wire), con 4k7 a 3V3. VDD a 3V3, GND a GND.
+#           Si no esta conectado, el programa sigue funcionando y temp sale "--".
+#   GP4/GP5 -> SDA/SCL de la pantalla OLED 0,96" SSD1306 (I2C, 0x3C), a 3V3.
+#           Muestra modo, temperatura, velocidad y rpm. Sin pantalla, todo sigue igual.
+#   LED de la placa: encendido mientras giran (en la Pico W va por el chip Wi-Fi, no por GP25).
+
+import sys
+import select
+import time
+import os
+import struct
+import binascii
+from machine import Pin, PWM, I2C
+import onewire
+import ds18x20
+import red
+import actualiza
+
+PIN_PWM = 15
+PINES_TACO = (14, 13)       # ventilador 1, ventilador 2
+FREQ_PWM = 25_000          # especificacion Intel para ventiladores de 4 pines
+PULSOS_POR_VUELTA = 2
+VEL_POR_DEFECTO = 50
+PIN_SENSOR = 16
+CADA_TEMP_MS = 2000         # una lectura cada 2 s
+ESPERA_CONV_MS = 800        # el DS18B20 tarda 750 ms en convertir a 12 bits
+BUSCAR_SENSOR_MS = 10_000   # si no hay sensor, vuelve a buscarlo cada 10 s
+VEL_AUTO_MIN = 30           # velocidad al llegar al umbral
+RANGO_AUTO = 10.0           # grados por encima del umbral para llegar al 100 %
+HISTERESIS = 1.0            # se paran al bajar de umbral - 1 C
+MAX_VEL = 100
+FIJA_VEL = 20               # % al acabar el arranque, hasta nueva orden
+# programa de arranque: (segundo, %). Entre dos puntos la velocidad cambia poco a poco
+ARRANQUE = ((0, 0), (20, MAX_VEL), (50, MAX_VEL), (70, 80), (370, 80), (390, FIJA_VEL))
+FICHERO_CONFIG = "config.txt"   # "auto umbral", p. ej. "1 24.5"
+CADA_PANTALLA_MS = 1000     # refresco de la OLED
+CADA_HIST_S = 60            # una medida por minuto
+MAX_HIST = 1440             # 24 h
+PAGINA_HIST = 60            # medidas por respuesta
+AVISO_PARADO_MS = 5000      # rpm 0 con vel > 0 durante 5 s = ventilador parado
+
+pwm = PWM(Pin(PIN_PWM), freq=FREQ_PWM, duty_u16=0)   # arranca parado
+led = Pin("LED", Pin.OUT, value=0)
+
+_pulsos = [0, 0]
+
+def _cuenta1(_pin):
+    _pulsos[0] += 1
+
+def _cuenta2(_pin):
+    _pulsos[1] += 1
+
+# pull-up interno ademas del de 10k externo
+tacos = [Pin(n, Pin.IN, Pin.PULL_UP) for n in PINES_TACO]
+tacos[0].irq(trigger=Pin.IRQ_FALLING, handler=_cuenta1)
+tacos[1].irq(trigger=Pin.IRQ_FALLING, handler=_cuenta2)
+
+vel = 0
+ultima_vel = VEL_POR_DEFECTO
+rpm = [0, 0]
+_t_rpm = time.ticks_ms()
+
+modo_auto = False
+umbral = 25.0
+arranque = False            # True mientras dura el programa de arranque
+_t_arranque = 0
+
+
+def cargar_config():
+    global modo_auto, umbral
+    try:
+        with open(FICHERO_CONFIG) as f:
+            a, u = f.read().split()
+        modo_auto = a == "1"
+        umbral = float(u)
+    except Exception:
+        pass        # sin fichero: manual y umbral por defecto
+
+
+def guardar_config():
+    try:
+        with open(FICHERO_CONFIG, "w") as f:
+            f.write("%d %.1f" % (1 if modo_auto else 0, umbral))
+    except Exception:
+        pass
+
+sensor = ds18x20.DS18X20(onewire.OneWire(Pin(PIN_SENSOR)))
+_sondas = []
+temp = None                 # grados C, o None si no hay lectura valida
+_convirtiendo = False
+_fallos = 0                 # lecturas fallidas seguidas
+_t_temp = time.ticks_ms()
+_t_buscar = time.ticks_add(time.ticks_ms(), -BUSCAR_SENSOR_MS)
+
+
+def poner_vel(n):
+    global vel, ultima_vel, _t_vel
+    n = max(0, min(100, int(n)))
+    if vel == 0 and n > 0:
+        _t_vel = time.ticks_ms()    # arranque: dar tiempo antes de avisar de parado
+    vel = n
+    if n > 0:
+        ultima_vel = n
+    pwm.duty_u16(n * 65535 // 100)
+    led.value(1 if n > 0 else 0)
+
+
+def actualizar_rpm():
+    """Recalcula las rpm cada segundo a partir de los pulsos contados."""
+    global _t_rpm
+    ahora = time.ticks_ms()
+    dt = time.ticks_diff(ahora, _t_rpm)
+    if dt >= 1000:
+        for i in (0, 1):
+            n = _pulsos[i]
+            _pulsos[i] = 0
+            rpm[i] = n * 60_000 // (PULSOS_POR_VUELTA * dt)
+        _t_rpm = ahora
+
+
+def actualizar_temp():
+    """Lectura sin bloquear: pide la conversion, y 800 ms despues lee el resultado."""
+    global _sondas, temp, _convirtiendo, _t_temp, _t_buscar, _fallos
+    ahora = time.ticks_ms()
+    try:
+        if not _sondas:
+            temp = None
+            if time.ticks_diff(ahora, _t_buscar) >= BUSCAR_SENSOR_MS:
+                _t_buscar = ahora
+                _sondas = sensor.scan()
+            return
+        if not _convirtiendo:
+            if time.ticks_diff(ahora, _t_temp) >= CADA_TEMP_MS:
+                sensor.convert_temp()
+                _convirtiendo = True
+                _t_temp = ahora
+        elif time.ticks_diff(ahora, _t_temp) >= ESPERA_CONV_MS:
+            _convirtiendo = False
+            b = sensor.read_scratch(_sondas[0])   # comprueba el CRC
+            if not any(b):
+                # todo ceros pasa el CRC: es el bus sin pull-up, no una medida
+                raise OSError("bus 1-Wire sin respuesta")
+            t = (b[1] << 8 | b[0])
+            if t & 0x8000:
+                t -= 0x10000
+            t /= 16
+            # 85.0 es el valor de arranque del DS18B20, no una medida real
+            if t != 85.0:
+                temp = t
+            _fallos = 0
+    except Exception:
+        # un fallo suelto (ruido, CRC) no borra la ultima lectura;
+        # 3 seguidos = sensor desconectado, se vuelve a buscar
+        _convirtiendo = False
+        _fallos += 1
+        if _fallos >= 3:
+            _fallos = 0
+            _sondas = []
+            temp = None
+
+
+def vel_arranque(ms):
+    """Velocidad que toca a los ms milisegundos del encendido."""
+    for (s0, v0), (s1, v1) in zip(ARRANQUE, ARRANQUE[1:]):
+        if ms < s1 * 1000:
+            return v0 + (v1 - v0) * (ms - s0 * 1000) // ((s1 - s0) * 1000)
+    return FIJA_VEL
+
+
+def quedan_arranque():
+    """Segundos que faltan para acabar el programa de arranque."""
+    return max(0, ARRANQUE[-1][0] - time.ticks_diff(time.ticks_ms(), _t_arranque) // 1000)
+
+
+def programa_arranque():
+    """Sigue las rampas de ARRANQUE y al final se queda en FIJA_VEL."""
+    global arranque
+    if not arranque:
+        return
+    t = time.ticks_diff(time.ticks_ms(), _t_arranque)
+    n = vel_arranque(t)
+    if n != vel:
+        poner_vel(n)
+    if t >= ARRANQUE[-1][0] * 1000:
+        arranque = False
+
+
+def txt_cabecera():
+    if arranque:
+        quedan = quedan_arranque()
+        return "%s %d:%02d" % ("MAXIMO" if vel == MAX_VEL else "INICIO", quedan // 60, quedan % 60)
+    if modo_auto:
+        return "AUTO %.1fC" % umbral
+    return "FIJO" if vel == FIJA_VEL else "MANUAL"
+
+
+def regular():
+    """Modo automatico: fija la velocidad segun la temperatura."""
+    if not modo_auto or temp is None:
+        return
+    if temp >= umbral:
+        n = VEL_AUTO_MIN + (temp - umbral) * (100 - VEL_AUTO_MIN) / RANGO_AUTO
+        n = int(min(100, n))
+    elif temp <= umbral - HISTERESIS:
+        n = 0
+    else:
+        return          # zona de histeresis: sin cambios
+    if n != vel:
+        poner_vel(n)
+
+
+# ---- pantalla OLED ----
+pantalla = None
+pantalla_on = True
+_t_pant = time.ticks_ms()
+_t_vel = time.ticks_ms()        # cuando se cambio la velocidad por ultima vez
+_desde_cero = [None, None]      # desde cuando marca 0 rpm cada ventilador
+
+
+def iniciar_pantalla():
+    global pantalla
+    try:
+        from oled import OLED
+        i2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=400_000)
+        if 0x3C in i2c.scan():
+            pantalla = OLED(i2c)
+            pantalla.contraste(80)      # menos brillo, la OLED dura mas
+    except Exception:
+        pantalla = None
+
+
+def texto_grande(txt, x, y, k=2):
+    """Texto de 8x8 ampliado k veces."""
+    import framebuf
+    w = 8 * len(txt)
+    b = bytearray(w)
+    fb = framebuf.FrameBuffer(b, w, 8, framebuf.MONO_VLSB)
+    fb.text(txt, 0, 0, 1)
+    for i in range(w):
+        col = b[i]
+        for j in range(8):
+            if col >> j & 1:
+                pantalla.fill_rect(x + i * k, y + j * k, k, k, 1)
+
+
+def ventilador_parado(i):
+    """True si con velocidad pedida lleva mas de 5 s a 0 rpm."""
+    ahora = time.ticks_ms()
+    if vel < 10 or time.ticks_diff(ahora, _t_vel) < AVISO_PARADO_MS or rpm[i] > 0:
+        _desde_cero[i] = None
+        return False
+    if _desde_cero[i] is None:
+        _desde_cero[i] = ahora
+    return time.ticks_diff(ahora, _desde_cero[i]) >= AVISO_PARADO_MS
+
+
+def actualizar_pantalla():
+    global _t_pant, pantalla
+    if pantalla is None or not pantalla_on:
+        return
+    ahora = time.ticks_ms()
+    if time.ticks_diff(ahora, _t_pant) < CADA_PANTALLA_MS:
+        return
+    _t_pant = ahora
+    try:
+        p = pantalla
+        p.fill(0)
+        p.text(txt_cabecera(), 0, 0, 1)
+        p.text("%3d%%" % vel, 96, 0, 1)
+        p.hline(0, 10, 128, 1)
+        t = "--.-" if temp is None else "%.1f" % temp
+        texto_grande(t, 0, 15, 3)
+        p.text("C", 8 * 3 * len(t) + 4, 15, 1)
+        for i in (0, 1):
+            y = 44 + i * 10
+            if ventilador_parado(i):
+                p.text("V%d  PARADO!" % (i + 1), 0, y, 1)
+            else:
+                p.text("V%d %5d rpm" % (i + 1, rpm[i]), 0, y, 1)
+        p.show()
+    except Exception:
+        pantalla = None     # se ha desconectado: seguir sin ella
+
+
+def txt_modo():
+    if arranque:
+        return "arranque(%d%% %ds)" % (vel, quedan_arranque())
+    return ("auto(%.1f)" % umbral) if modo_auto else "manual"
+
+
+def txt_temp():
+    return "--" if temp is None else "%.1f" % temp
+
+
+_captura = None             # lista mientras se atiende una orden que llega por Wi-Fi
+
+
+def responder(txt):
+    if _captura is None:
+        sys.stdout.write(txt + "\n")
+    else:
+        _captura.append(txt)
+
+
+def ejecutar_red(linea):
+    """Atiende una orden llegada por Wi-Fi y devuelve la respuesta."""
+    global _captura
+    if linea.startswith("sube "):
+        try:
+            return actualiza.sube(linea.split()[1:])
+        except Exception as e:
+            return "ERR " + str(e)
+    _captura = []
+    try:
+        atender(linea)
+        return _captura[0] if _captura else "ERR orden vacia"
+    except Exception as e:
+        return "ERR " + str(e)
+    finally:
+        _captura = None
+
+
+# ---- historico en memoria: las ultimas 24 h ----
+# La Pico no sabe la hora: guarda segundos desde el encendido y el PC pone la fecha.
+FMT_HIST = "<IhBHH"         # segundos, temperatura x10, vel, rpm1, rpm2
+TAM_HIST = struct.calcsize(FMT_HIST)
+SIN_TEMP = -32768
+ARRANQUE_ID = binascii.hexlify(os.urandom(4)).decode()   # distinto en cada encendido
+_hist = bytearray(TAM_HIST * MAX_HIST)
+_n_hist = 0                 # medidas guardadas desde el encendido
+_seg = 0                    # segundos encendida (ticks_ms da la vuelta a los 12 dias)
+_t_seg = time.ticks_ms()
+_prox_hist = CADA_HIST_S
+
+
+def actualizar_hist():
+    global _n_hist, _seg, _t_seg, _prox_hist
+    d = time.ticks_diff(time.ticks_ms(), _t_seg) // 1000
+    if d <= 0:
+        return
+    _seg += d
+    _t_seg = time.ticks_add(_t_seg, d * 1000)
+    if _seg >= _prox_hist:
+        _prox_hist = _seg + CADA_HIST_S
+        t = SIN_TEMP if temp is None else round(temp * 10)
+        struct.pack_into(FMT_HIST, _hist, (_n_hist % MAX_HIST) * TAM_HIST,
+                         _seg, t, vel, min(rpm[0], 65535), min(rpm[1], 65535))
+        _n_hist += 1
+
+
+def txt_hist(desde):
+    """OK hist <arranque> <segundos ahora> <total> n,seg,temp,vel,rpm1,rpm2;..."""
+    desde = max(desde, _n_hist - MAX_HIST, 0)
+    filas = []
+    for n in range(desde, min(_n_hist, desde + PAGINA_HIST)):
+        s, t, v, r1, r2 = struct.unpack_from(FMT_HIST, _hist, (n % MAX_HIST) * TAM_HIST)
+        filas.append("%d,%d,%s,%d,%d,%d" % (n, s, "" if t == SIN_TEMP else "%.1f" % (t / 10), v, r1, r2))
+    return "OK hist %s %d %d %s" % (ARRANQUE_ID, _seg, _n_hist, ";".join(filas))
+
+
+def pasar_a_manual():
+    global modo_auto
+    if modo_auto:
+        modo_auto = False
+        guardar_config()
+
+
+def atender(linea):
+    global modo_auto, umbral, pantalla_on, arranque
+    partes = linea.strip().lower().replace(",", ".").split()
+    if not partes:
+        return
+    cmd, args = partes[0], partes[1:]
+    if cmd in ("vel", "v", "on", "off", "auto"):
+        arranque = False        # una orden a mano manda sobre el programa de arranque
+    if cmd in ("vel", "v", "on", "off"):
+        pasar_a_manual()
+    if cmd in ("vel", "v") and len(args) == 1:
+        try:
+            poner_vel(args[0])
+            responder("OK vel=%d" % vel)
+        except ValueError:
+            responder("ERR vel necesita un numero 0..100")
+    elif cmd == "on":
+        poner_vel(ultima_vel)
+        responder("OK vel=%d" % vel)
+    elif cmd == "off":
+        poner_vel(0)
+        responder("OK vel=0")
+    elif cmd == "rpm":
+        responder("OK rpm1=%d rpm2=%d" % (rpm[0], rpm[1]))
+    elif cmd == "temp":
+        responder("OK temp=" + txt_temp())
+    elif cmd == "auto" and len(args) <= 1:
+        if args and args[0] == "off":
+            pasar_a_manual()
+            responder("OK modo=manual vel=%d" % vel)
+            return
+        if args:
+            try:
+                t = float(args[0])
+            except ValueError:
+                responder("ERR auto necesita una temperatura, p. ej. auto 25")
+                return
+            if not -20 <= t <= 120:
+                responder("ERR umbral fuera de -20..120")
+                return
+            umbral = t
+        modo_auto = True
+        guardar_config()
+        regular()
+        responder("OK modo=%s temp=%s vel=%d" % (txt_modo(), txt_temp(), vel))
+    elif cmd == "pantalla" and len(args) == 1 and args[0] in ("on", "off"):
+        pantalla_on = args[0] == "on"
+        if pantalla is not None:
+            try:
+                pantalla.encendida(pantalla_on)
+            except Exception:
+                pass
+        responder("OK pantalla=%s%s" % (args[0], "" if pantalla else " (no detectada)"))
+    elif cmd == "red":
+        responder("OK " + red.estado())
+    elif cmd == "prog":
+        responder(actualiza.prog(args, _captura is not None))
+    elif cmd == "hist" and len(args) <= 1:
+        try:
+            responder(txt_hist(int(args[0]) if args else 0))
+        except ValueError:
+            responder("ERR hist necesita un numero")
+    elif cmd == "wifi" and len(args) == 3:
+        if _captura is not None:
+            responder("ERR wifi solo por USB")
+            return
+        try:                    # en hexadecimal: admite espacios, mayusculas y acentos
+            red.configurar(*[binascii.unhexlify(a if a != "-" else "").decode() for a in args])
+            responder("OK wifi guardado")
+        except Exception:
+            responder("ERR no se ha podido guardar el wifi")
+    elif cmd == "manual":
+        pasar_a_manual()
+        responder("OK modo=manual vel=%d" % vel)
+    elif cmd == "estado":
+        responder("OK modo=%s vel=%d rpm1=%d rpm2=%d temp=%s uptime=%ds"
+                  % (txt_modo(), vel, rpm[0], rpm[1], txt_temp(), _seg))
+    elif cmd in ("?", "ayuda", "help"):
+        responder("OK ordenes: vel N | on | off | rpm | temp | auto T | auto | manual | pantalla on/off | red | prog on/off | hist N | estado")
+    else:
+        responder("ERR orden desconocida: " + linea.strip())
+
+
+def bucle():
+    poll = select.poll()
+    poll.register(sys.stdin, select.POLLIN)
+    buf = ""
+    while True:
+        actualizar_rpm()
+        actualizar_temp()
+        programa_arranque()
+        regular()
+        actualizar_pantalla()
+        actualizar_hist()
+        red.atender(ejecutar_red)
+        actualiza.atender()
+        if poll.poll(50):
+            c = sys.stdin.read(1)
+            if c in ("\n", "\r"):
+                if buf:
+                    atender(buf)
+                buf = ""
+            elif len(buf) < 400:
+                buf += c
+
+
+poner_vel(0)
+cargar_config()
+modo_auto = False           # al encender no se regula por temperatura
+iniciar_pantalla()
+arranque = True             # sube poco a poco desde 0, ver ARRANQUE
+_t_arranque = time.ticks_ms()
+red.iniciar()               # despues de los ventiladores: el Wi-Fi tarda un poco
+bucle()

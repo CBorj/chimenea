@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montaje en la caja</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE: hoja de taller para meterlo todo en la caja
+   IDEA: la misma protoboard, dentro de la caja; todo lo de fuera llega a una placa de bornas
+   PICTURE: caja vista desde arriba sin tapa, a escala; debajo, la placa de bornas en grande
+   COLOUR and TYPE: los mismos colores de cable y tipografias que protoboard.html
+   LAYOUT: dibujo grande, al lado las reglas; debajo la tabla cable por cable */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f5f4f1,#161513);--panel:light-dark(#fff,#1f1e1b);--ink:light-dark(#1f1d1a,#ece9e3);
+  --muted:light-dark(#6b665e,#a39d93);--line:light-dark(#d9d5cc,#38352f);
+  --warn-bg:light-dark(#fff3d6,#3a2e10);--warn-fg:light-dark(#6b4a00,#f5d48a);
+  --ok-bg:light-dark(#e3f4ea,#12291c);--ok-fg:light-dark(#1f6b3f,#8fdcae);
+  --under:light-dark(rgba(255,255,255,.85),rgba(236,233,227,.55));}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px) 56px;display:grid;gap:28px}
+h1,h2{font-family:"Space Grotesk","Segoe UI",sans-serif;margin:0;text-wrap:balance;line-height:1.1}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:20px}
+p{margin:0;max-width:68ch}.lead{color:var(--muted)}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
+.board svg{display:block;width:100%;height:auto}
+.side{display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:10px}
+.warn{background:var(--warn-bg);color:var(--warn-fg);border-radius:12px;padding:16px 18px;display:grid;gap:8px}
+.ok{background:var(--ok-bg);color:var(--ok-fg);border-radius:12px;padding:16px 18px;display:grid;gap:6px}
+.warn strong,.ok strong{font-family:"Space Grotesk",sans-serif;font-size:17px}
+ul,ol{margin:0;padding-left:1.25em;display:grid;gap:6px}
+code,.mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:13.5px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:24px;height:5px;border-radius:3px;display:inline-block;box-shadow:0 0 0 1px var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Space Grotesk",sans-serif;font-weight:500;color:var(--muted);font-size:13px}
+td:first-child{white-space:nowrap}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px;box-shadow:0 0 0 1px var(--line)}
+tr.key td{background:var(--warn-bg);color:var(--warn-fg)}
+.det svg{display:block;width:100%;height:auto}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+svg text{font-family:Inter,"Segoe UI",sans-serif}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:8px">
+    <h1>Montaje en la caja</h1>
+    <p class="lead">La caja vista desde arriba, sin la tapa, a escala. La protoboard va pegada al lateral del USB con la Pico, los transistores y las resistencias igual que ahora. Los cables de fuera entran por la trasera, se atan con una brida y acaban en una placa de bornas. Esa placa reparte +12 V y GND y pasa a la protoboard solo lo que hace falta, por una tira de 7 pines.</p>
+  </header>
+
+  <div class="top">
+    <figure class="board" style="margin:0">
+      <svg id="mt" viewBox="0 0 1250 1390" role="img" aria-label="Caja vista desde arriba. Arriba, el lateral izquierdo con el hueco del USB de la Pico. A la izquierda, el frente con la pantalla OLED de pie. A la derecha, la trasera con cuatro pasacables: ventilador 1, ventilador 2, sensor y fuente. Cada cable se ata con una brida y llega a la placa de bornas, detrás de la protoboard. De la tira de pines de la placa de bornas salen 7 dupont a la protoboard: +12 V al raíl Rp fila 20, GND al raíl Rm fila 18, tacómetro 2 a i14, tacómetro 1 a i12, datos del sensor a a11, 3,3 V del sensor a a9 y PWM a a7. Abajo, el lateral derecho con las ranuras de aire."></svg>
+    </figure>
+
+    <div class="side">
+      <div class="card">
+        <h2>Reglas del montaje</h2>
+        <ul>
+          <li><b>Ningún cable de fuera va a la protoboard.</b> Todos entran por un pasacables, se atan con una brida al taco de debajo y acaban en una borna. Si alguien tira, el tirón se lo come la brida.</li>
+          <li><b>Los 12 V no pasan por la protoboard.</b> Fuente → placa de bornas → ventiladores. A la protoboard solo llega un hilo de +12 V (para la 10k del 2N7000) y uno de GND.</li>
+          <li><b>La pista de GND de la placa de bornas une todo:</b> fuente, ventiladores, sensor y protoboard. Sin eso, el PWM no tiene referencia.</li>
+          <li><b>El PWM de los dos ventiladores se une en la placa de bornas</b> y llega a la protoboard en un solo hilo.</li>
+          <li><b>De la placa de bornas a la protoboard, dupont macho-hembra</b> de unos 10 cm. Dentro de la protoboard, puentes cortos y planos.</li>
+          <li><b>La pantalla va de pie contra el frente</b>, con los pines hacia arriba. Sus 4 dupont hembra-macho de 10 cm llegan a la protoboard por el hueco de delante.</li>
+        </ul>
+      </div>
+      <div class="warn" role="note">
+        <strong>Los dos rojos que no son 12 V</strong>
+        <p>El rojo de la pantalla y el del sensor (dibujado en naranja) van a <b>3,3 V</b>: el raíl izquierdo y la fila 9. En la placa de bornas, el 3,3 V del sensor va por su propio hilo, nunca a la pista de +12 V.</p>
+      </div>
+      <div class="ok" role="note">
+        <strong>Ya no hace falta</strong>
+        <p>Ni GX16, ni jack de panel, ni WAGO, ni prensaestopas.</p>
+      </div>
+      <div class="card">
+        <h2>Para comprar o buscar en casa</h2>
+        <ul>
+          <li>7 bornas de 2 polos de 5,08 mm y una placa perforada de 2 × 8 cm (kit RUNCCI).</li>
+          <li>4 bridas finas, de 3,6 mm de ancho como mucho.</li>
+          <li>Cable fino para los puentes de la placa de bornas, e hilo desnudo o estaño para las dos pistas.</li>
+          <li>Tira de 7 pines macho (viene en el kit).</li>
+          <li>11 dupont macho-hembra de unos 10 cm: 7 para la placa de bornas y 4 para la pantalla.</li>
+          <li>Kit de puentes rígidos para protoboard.</li>
+          <li>Para no cortar la clavija de la fuente: un adaptador FULARR (clavija hembra a bornas) fuera de la caja, y dentro solo dos hilos.</li>
+        </ul>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:#e53935"></i>+12 V</span>
+        <span><i style="background:#222"></i>GND</span>
+        <span><i style="background:#ff8c1a"></i>3,3 V</span>
+        <span><i style="background:#ffffff"></i>Tacómetro</span>
+        <span><i style="background:#1e5bd8"></i>SDA</span>
+        <span><i style="background:#f2c200"></i>PWM / C→G / datos / SCL</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="card det">
+    <h2>La placa de bornas, en grande</h2>
+    <p class="lead">Vista por arriba, con la trasera de la caja arriba del dibujo. Placa perforada de 2 × 8 cm. Las dos pistas a rayas van <b>por debajo</b>, con hilo desnudo o estaño de agujero en agujero. Los hilos de color van <b>por encima</b>, con cable fino aislado, y se pueden cruzar.</p>
+    <svg id="pb" viewBox="0 0 1100 560" role="img" aria-label="Placa de bornas vista desde arriba. Arriba, 7 bornas de 2 polos con la boca hacia la trasera. De izquierda a derecha: ventilador 1 (PWM, tacómetro, +12, GND), ventilador 2 (PWM, tacómetro, +12, GND), sensor (libre, datos, 3,3 V, GND) y fuente (+12, GND). Por debajo, una pista de GND en la fila 4 que une los GND de todas las bornas, y una pista de +12 V en la fila 6. Abajo, una tira de 7 pines: +12 V, GND, tacómetro 2, tacómetro 1, datos, 3,3 V y PWM."></svg>
+  </section>
+
+  <section class="card">
+    <h2>Cable por cable</h2>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Cable</th><th>Desde</th><th>Hasta</th><th>Notas</th></tr></thead>
+        <tbody id="tabla"></tbody>
+      </table>
+    </div>
+    <p class="lead" style="font-size:14px">Lo que está dentro de la protoboard (Pico, transistores, resistencias y puentes) no cambia: sigue el dibujo de la protoboard. En los cables de ventilador lo habitual es negro GND, amarillo +12, verde tacómetro y azul PWM; compruébalo con el polímetro antes de apretar las bornas.</p>
+  </section>
+</div>
+
+<script>
+{
+const C={red:'#e53935',blk:'#222',org:'#ff8c1a',blu:'#1e5bd8',grn:'#0a9a8a',yel:'#f2c200',wht:'#ffffff'};
+/* ===== medidas de caja/caja.py (mm) ===== */
+const L=130,W=100,T=2.4,S=9.6;
+const MX=y=>40+(W-y)*S, MY=x=>60+(L-x)*S;      /* y de la caja -> horizontal, x -> vertical */
+const TB={x1:45,y1:15,l:80,w:20};
+const PASO=2.54, G0=TB.x1+1.27;                 /* rejilla de la placa perforada */
+const poloX=p=>G0+PASO*(2+2*p);                 /* polo p de las bornas, de x baja a x alta */
+const pinX=k=>G0+PASO*(12+k);                   /* pin k de la tira */
+const POLO_Y=18.8, PIN_Y=31.5;
+/* polos: 0-1 fuente, 2-5 sensor, 6-9 ventilador 2, 10-13 ventilador 1 */
+const POLOS=[['GND',C.blk],['+12',C.red],['GND',C.blk],['3,3 V',C.org],['DATOS',C.yel],['libre',null],
+  ['GND',C.blk],['+12',C.red],['TACO',C.wht],['PWM',C.yel],['GND',C.blk],['+12',C.red],['TACO',C.wht],['PWM',C.yel]];
+const CABLES=[['Fuente 12 V',0,2],['Sensor DS18B20',2,3],['Ventilador 2',6,4],['Ventilador 1',10,4]];
+/* tira de pines: k=0..6 de x baja a x alta */
+const PINES=[['PWM',C.yel],['3,3 V',C.org],['DATOS',C.yel],['TACO 1',C.wht],['TACO 2',C.wht],['GND',C.blk],['+12',C.red]];
+
+const wireF=add=>(d,col,w=4.5)=>{add(`<path d="${d}" fill="none" stroke="${col===C.wht?'#8d877c':'var(--under)'}" stroke-width="${w+3}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  add(`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`)};
+
+/* ================= dibujo de la caja ================= */
+{
+const s=document.getElementById('mt');
+let out='';const add=t=>{out+=t};const gw=wireF(add);
+const ge=(x,y,col)=>add(`<circle cx="${x}" cy="${y}" r="5.5" fill="#1b1b1b" stroke="${col}" stroke-width="2"/>`);
+const lab=(x,y,t,a='start',w=700,sz=14)=>add(`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${sz}" font-weight="${w}" style="fill:var(--ink)">${t}</text>`);
+const sm=(x,y,t,a='start')=>add(`<text x="${x}" y="${y}" text-anchor="${a}" font-size="12" style="fill:var(--muted)">${t}</text>`);
+
+/* caja: paredes */
+const x0=MX(W),x1=MX(0),y0=MY(L),y1=MY(0),t=T*S;
+add(`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="${3*S}" fill="var(--muted)" opacity=".55"/>`);
+add(`<rect x="${x0+t}" y="${y0+t}" width="${x1-x0-2*t}" height="${y1-y0-2*t}" fill="var(--bg)"/>`);
+/* columnas de los imanes (cuelgan desde 16 mm de altura) */
+for(const cx of [x0+t,x1-t-10*S]) for(const cy of [y0+t,y1-t-10*S]){
+  add(`<rect x="${cx}" y="${cy}" width="${10*S}" height="${10*S}" fill="none" stroke="var(--muted)" stroke-dasharray="6 5"/>`);
+  add(`<circle cx="${cx+5*S}" cy="${cy+5*S}" r="${3*S}" fill="#a3aab2" opacity=".7"/>`)}
+/* nombres de las paredes */
+add(`<text transform="translate(24 ${(y0+y1)/2}) rotate(-90)" text-anchor="middle" font-size="15" font-weight="700" style="fill:var(--muted)">FRENTE · pantalla</text>`);
+add(`<text transform="translate(${x1+16} ${y1-60}) rotate(-90)" text-anchor="start" font-size="15" font-weight="700" style="fill:var(--muted)">TRASERA · pasacables</text>`);
+lab((x0+x1)/2+200,y0-14,'LATERAL IZQUIERDO · USB','middle',700,15);
+lab((x0+x1)/2,y1+30,'LATERAL DERECHO · ranuras de aire','middle',700,15);
+/* ranuras de aire */
+for(let i=0;i<7;i++){const yy=40+6*i;add(`<rect x="${MX(yy)-1.25*S}" y="${y1-t-2}" width="${2.5*S}" height="${t+4}" fill="var(--bg)" stroke="var(--muted)"/>`)}
+sm(MX(58),y1-t-14,'el aire entra por aquí y sale por la tapa','middle');
+
+/* ---- protoboard (mismo dibujo que protoboard.html) ---- */
+const P=26,TOP=110;
+const X={Lm:190,Lp:216,j:270,i:296,h:322,g:348,f:374,e:452,d:478,c:504,b:530,a:556,Rm:610,Rp:636};
+const Y=r=>TOP+(30-r)*P;
+const OX=-40,OY=12;
+const gx=c=>X[c]+OX, gy=r=>Y(r)+OY;
+add(`<g transform="translate(${OX} ${OY})">`);
+add(`<rect x="160" y="80" width="505" height="816" rx="10" fill="#f4f3ef" stroke="#cfcac0"/>`);
+add(`<rect x="${X.f+14}" y="80" width="${X.e-X.f-28}" height="816" fill="#e4e1da"/>`);
+for(const [x,c] of [[177,'#3b82d6'],[229,'#e0565b'],[597,'#3b82d6'],[649,'#e0565b']])
+  add(`<line x1="${x}" y1="92" x2="${x}" y2="884" stroke="${c}" stroke-width="2"/>`);
+for(const [x,tx,c] of [[177,'−','#3b82d6'],[229,'+','#e0565b'],[597,'−','#3b82d6'],[649,'+','#e0565b']])
+  add(`<text x="${x}" y="${Y(1)+30}" text-anchor="middle" font-size="16" font-weight="700" fill="${c}">${tx}</text>`);
+const cols=['Lm','Lp','j','i','h','g','f','e','d','c','b','a','Rm','Rp'];
+for(let r=1;r<=30;r++){
+  for(const c of cols) add(`<rect x="${X[c]-3.5}" y="${Y(r)-3.5}" width="7" height="7" rx="1" fill="#8d877c"/>`);
+  add(`<text x="243" y="${Y(r)+3.5}" text-anchor="middle" font-size="10" fill="#6b665e">${r}</text>`);
+  add(`<text x="583" y="${Y(r)+3.5}" text-anchor="middle" font-size="10" fill="#6b665e">${r}</text>`);
+}
+for(const c of ['j','i','h','g','f','e','d','c','b','a'])
+  add(`<text x="${X[c]}" y="${Y(1)+30}" text-anchor="middle" font-size="12" font-family="JetBrains Mono,monospace" fill="#6b665e">${c}</text>`);
+const end=(x,y,col)=>add(`<circle cx="${x}" cy="${y}" r="5.5" fill="#1b1b1b" stroke="${col}" stroke-width="2"/>`);
+const jump=(c1,r1,c2,r2,col,cx,cy)=>{const [xa,ya]=[X[c1],Y(r1)],[xb,yb]=[X[c2],Y(r2)];
+  gw(`M${xa} ${ya} Q${cx} ${cy} ${xb} ${yb}`,col);end(xa,ya,col);end(xb,yb,col)};
+const res=(xa,ya,xb,yb,bands)=>{const mx=(xa+xb)/2,my=(ya+yb)/2,a=Math.atan2(yb-ya,xb-xa)*180/Math.PI;
+  add(`<line x1="${xa}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="#9aa0a6" stroke-width="2"/>`);
+  let g=`<g transform="translate(${mx} ${my}) rotate(${a})"><rect x="-15" y="-5.5" width="30" height="11" rx="5" fill="#e8d3a6" stroke="#b79a62"/>`;
+  bands.forEach((b,k)=>{g+=`<rect x="${-11+k*5.2}" y="-5.5" width="2.6" height="11" fill="${b}"/>`});
+  add(g+'</g>');
+  for(const [x,y] of [[xa,ya],[xb,yb]]) add(`<circle cx="${x}" cy="${y}" r="3" fill="#9aa0a6"/>`)};
+const R10K=['#7b4a1e','#111','#111','#d32f2f','#7b4a1e'],R4K7=['#f2c200','#7e3fb0','#111','#7b4a1e','#7b4a1e'];
+const tr=(col,r0,name,legs)=>{const x=X[col],yt=Y(r0+2),yb=Y(r0);
+  add(`<path d="M${x+7} ${yt-11} L${x+7} ${yb+11} L${x-4} ${yb+11} Q${x-22} ${(yt+yb)/2} ${x-4} ${yt-11} Z" fill="#1b1b1b"/>`);
+  add(`<text transform="translate(${x-6} ${(yt+yb)/2}) rotate(-90)" text-anchor="middle" font-size="9" font-weight="600" fill="#fff">${name}</text>`);
+  legs.forEach((l,k)=>{add(`<circle cx="${x}" cy="${Y(r0+k)}" r="2.6" fill="#c9c9c9"/>`);
+    add(`<text x="${x+14}" y="${Y(r0+k)+4}" font-size="12" font-weight="700" font-family="JetBrains Mono,monospace" fill="#333">${l}</text>`)})};
+add(`<rect x="${X.h-16}" y="${Y(30)-14}" width="${X.c-X.h+32}" height="${Y(11)-Y(30)+28}" rx="6" fill="#1f7a3a"/>`);
+add(`<rect x="395" y="64" width="36" height="34" rx="4" fill="#bfc4c9" stroke="#8d9399"/>`);
+for(let r=11;r<=30;r++) for(const c of ['h','c']) add(`<circle cx="${X[c]}" cy="${Y(r)}" r="5" fill="#d9b23f" stroke="#7a5f12"/><circle cx="${X[c]}" cy="${Y(r)}" r="2" fill="#1f7a3a"/>`);
+add(`<text transform="translate(413 ${(Y(30)+Y(11))/2}) rotate(-90)" text-anchor="middle" font-size="18" font-weight="700" fill="#e8f5ec" font-family="Space Grotesk,sans-serif">Raspberry Pi Pico H</text>`);
+const pl=(c,r,tx)=>add(`<text x="${c==='h'?X.h+12:X.c-12}" y="${Y(r)+4}" text-anchor="${c==='h'?'start':'end'}" font-size="11" font-weight="600" fill="#fff" font-family="JetBrains Mono,monospace">${tx}</text>`);
+pl('h',11,'GP15 · 20');pl('h',12,'GP14 · 19');pl('h',13,'GND · 18');pl('h',14,'GP13 · 17');pl('h',30,'pin 1');
+pl('c',11,'GP16 · 21');pl('c',26,'3V3 · 36');pl('c',28,'GND · 38');pl('c',30,'pin 40');
+tr('g',7,'BC547',['C','B','E']);
+tr('c',5,'2N7000',['S','G','D']);
+res(X.i,Y(11),X.i,Y(8),R4K7);
+res(X.a,Y(6),X.Rp,Y(5),R10K);
+res(X.j,Y(12),X.Lp,Y(11),R10K);
+res(X.j,Y(14),X.Lp,Y(15),R10K);
+jump('f',7,'d',6,C.yel,413,760);
+jump('j',9,'Lm',9,C.blk,230,690);
+jump('j',13,'Lm',13,C.blk,230,520);
+jump('b',5,'Rm',3,C.blk,583,860);
+jump('a',26,'Lp',29,C.org,390,150);
+jump('Lm',30,'Rm',30,C.blk,400,-10);
+jump('b',26,'c',9,C.org,600,430);
+res(X.b,Y(9),X.b,Y(11),R4K7);
+pl('h',25,'GP4 · 6');pl('h',24,'GP5 · 7');pl('h',23,'GND · 8');
+add(`</g>`);
+
+/* USB: hueco en el lateral izquierdo */
+const ux=OX+413;
+add(`<rect x="${ux-6.5*S}" y="${y0-2}" width="${13*S}" height="${t+4}" fill="var(--bg)" stroke="var(--muted)"/>`);
+gw(`M${ux} ${OY+64} L${ux} ${y0-36}`,C.blk);lab(ux-14,y0-26,'USB al PC','end');
+
+/* ---- placa de bornas ---- */
+const bx=MX(TB.y1+TB.w), by=MY(TB.x1+TB.l), bw=TB.w*S, bh=TB.l*S;
+add(`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="#2e7d32" stroke="#1b5e20"/>`);
+for(let i=0;i<31;i++) for(let j=0;j<8;j++){const xx=G0+PASO*i,yy=TB.y1+1.27+PASO*j;if(yy<TB.y1+TB.w&&xx<TB.x1+TB.l)
+  add(`<circle cx="${MX(yy)}" cy="${MY(xx)}" r="2.6" fill="#c9a24a" opacity=".75"/>`)}
+for(let b=0;b<7;b++){const xa=poloX(2*b)-2.44,xb=poloX(2*b+1)+2.44;
+  add(`<rect x="${MX(15-0.4)}" y="${MY(xb)}" width="${7.6*S}" height="${(xb-xa)*S}" rx="3" fill="#1e5bd8" stroke="#0d3a99"/>`)}
+POLOS.forEach(([n,c],p)=>{const cy=MY(poloX(p)),cx=MX(15+3.8);add(`<circle cx="${cx}" cy="${cy}" r="7" fill="#9aa4b2" stroke="#4a5563"/><line x1="${cx-5}" y1="${cy}" x2="${cx+5}" y2="${cy}" stroke="#4a5563" stroke-width="2"/>`)});
+PINES.forEach(([n,c],k)=>{add(`<rect x="${MX(PIN_Y)-12}" y="${MY(pinX(k))-12}" width="24" height="24" fill="#111"/><rect x="${MX(PIN_Y)-3.5}" y="${MY(pinX(k))-3.5}" width="7" height="7" fill="#d9b23f"/>`)});
+add(`<text transform="translate(${bx+bw/2-6} ${by+bh-110}) rotate(-90)" text-anchor="middle" font-size="14" font-weight="700" fill="#e8f5ec" font-family="Space Grotesk,sans-serif">Placa de bornas</text>`);
+
+/* ---- pasacables, bridas y cables de fuera ---- */
+const ENT=MX(15-0.4);   /* boca de las bornas */
+const colsCable={'Fuente 12 V':[C.blk,C.red],'Sensor DS18B20':[C.blk,C.org,C.yel],'Ventilador 2':[C.blk,C.red,C.wht,C.yel],'Ventilador 1':[C.blk,C.red,C.wht,C.yel]};
+for(const [nom,p0,n] of CABLES){
+  const bloques=Math.ceil(n/2), cxm=(poloX(p0)+poloX(p0+2*bloques-1))/2, cy=MY(cxm);
+  add(`<rect x="${x1-t-2}" y="${cy-3.5*S}" width="${t+4}" height="${7*S}" fill="var(--bg)" stroke="var(--muted)"/>`);
+  add(`<rect x="${MX(T+5.4)}" y="${cy-4.5*S}" width="${5.4*S}" height="${9*S}" rx="3" fill="var(--muted)" opacity=".45"/>`);
+  gw(`M${x1+140} ${cy} L${MX(T+4)} ${cy}`,'#4a4a4a',13);
+  add(`<rect x="${MX(T+0.8+3.8)}" y="${cy-10}" width="${3.8*S}" height="20" rx="3" fill="#f4f4f0" stroke="#999"/>`);
+  colsCable[nom].forEach((col,k)=>{const py=MY(poloX(p0+k)),o=(k-(n-1)/2)*3;
+    gw(`M${MX(T+4)} ${cy+o} C${MX(T+9)} ${cy+o} ${ENT+30} ${py} ${ENT} ${py}`,col,3.2)});
+  lab(x1+30,cy-16,nom);
+  sm(x1+30,cy+28,nom.startsWith('Vent')?'GND · +12 · taco · PWM':nom.startsWith('Sensor')?'GND · 3,3 V · datos':'GND · +12');
+}
+
+/* ---- de la tira de pines a la protoboard (dupont macho-hembra) ---- */
+const PX=MX(PIN_Y), pyk=k=>MY(pinX(k));
+const dest=[[6,'Rp',20],[5,'Rm',18],[4,'i',14],[3,'i',12],[2,'a',11],[1,'a',9],[0,'a',7]];
+for(const [k,c,r] of dest){const col=PINES[k][1];const tx=gx(c),ty=gy(r);
+  if(c==='i') gw(`M${PX} ${pyk(k)} C${PX-60} ${pyk(k)} ${tx+330} ${ty-13} ${tx+200} ${ty-13} L${tx+24} ${ty-13} Q${tx} ${ty-13} ${tx} ${ty}`,col);
+  else gw(`M${PX} ${pyk(k)} C${PX-50} ${pyk(k)} ${tx+40} ${ty} ${tx} ${ty}`,col);
+  ge(tx,ty,col);ge(PX,pyk(k),col);}
+
+/* ---- pantalla OLED, de pie contra el frente ---- */
+const oy1=MY(65+13.65),oy2=MY(65-13.65),ox=MX(95.9);
+add(`<rect x="${MX(97.6)}" y="${MY(65+12.5)}" width="${t}" height="${25*S}" fill="#1b2a4a"/>`);
+add(`<rect x="${ox}" y="${oy1}" width="${1.2*S+4}" height="${oy2-oy1}" fill="#1d4f9c"/>`);
+add(`<text transform="translate(${ox+34} ${(oy1+oy2)/2+60}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--ink)">OLED 0,96" de pie</text>`);
+const oledP=[['GND',C.blk,'j',23],['VCC',C.red,'Lp',22],['SCL',C.yel,'j',24],['SDA',C.blu,'j',25]];
+oledP.forEach(([n,col,c,r],k)=>{const yy=MY(65+3.81-2.54*k),lx=ox+22+k*5;
+  add(`<circle cx="${ox+8}" cy="${yy}" r="4" fill="#d9b23f"/>`);
+  const tx=gx(c),ty=gy(r);
+  gw(`M${ox+8} ${yy} L${lx} ${yy} L${lx} ${ty+20} Q${lx} ${ty} ${lx+20} ${ty} L${tx} ${ty}`,col,3.4);ge(tx,ty,col)});
+s.innerHTML=out;
+}
+
+/* ================= placa de bornas en grande ================= */
+{
+const s=document.getElementById('pb');
+let out='';const add=t=>{out+=t};const gw=wireF(add);
+const K=12, PX0=70, PY0=170;
+const px=x=>PX0+(TB.x1+TB.l-x)*K, py=y=>PY0+(y-TB.y1)*K;   /* trasera arriba, x alta a la izquierda */
+const tx=(x,y,t,a='middle',sz=12,w=600,f='var(--ink)')=>add(`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${sz}" font-weight="${w}" style="fill:${f}">${t}</text>`);
+add(`<rect x="${px(TB.x1+TB.l)}" y="${py(TB.y1)}" width="${TB.l*K}" height="${TB.w*K}" rx="6" fill="#2e7d32" stroke="#1b5e20"/>`);
+const filas=[];for(let j=0;j<8;j++){const y=TB.y1+1.27+PASO*j;if(y<TB.y1+TB.w)filas.push(y)}
+for(let i=0;i<31;i++){const x=G0+PASO*i;if(x>TB.x1+TB.l)continue;for(const y of filas) add(`<circle cx="${px(x)}" cy="${py(y)}" r="3.6" fill="#c9a24a"/>`)}
+filas.forEach((y,j)=>tx(px(TB.x1+TB.l)-14,py(y)+4,String(j+1),'end',11,500,'var(--muted)'));
+for(const ax of [TB.x1+2,TB.x1+TB.l-2]) for(const ay of [TB.y1+2,TB.y1+TB.w-2]) add(`<circle cx="${px(ax)}" cy="${py(ay)}" r="${1*K}" fill="var(--bg)" stroke="#1b5e20"/>`);
+/* pistas por debajo: GND fila 4, +12 fila 6 */
+const FG=filas[3], F12=filas[5];
+const gnd=[0,2,6,10].map(poloX), v12=[1,7,11].map(poloX);
+const rayas=(xa,ya,xb,yb,col)=>add(`<line x1="${px(xa)}" y1="${py(ya)}" x2="${px(xb)}" y2="${py(yb)}" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="14 6"/>`);
+rayas(Math.min(...gnd),FG,Math.max(...gnd),FG,C.blk);
+const v12a=v12.map(x=>x+PASO);   /* cada +12 baja por la columna de al lado */
+rayas(Math.min(...v12a,pinX(6)),F12,Math.max(...v12a,pinX(6)),F12,C.red);
+for(const x of gnd) rayas(x,POLO_Y,x,FG,C.blk);
+rayas(pinX(6),F12,pinX(6),PIN_Y,C.red);
+/* bornas */
+for(let b=0;b<7;b++){const xa=poloX(2*b)-2.44,xb=poloX(2*b+1)+2.44;
+  add(`<rect x="${px(xb)}" y="${py(TB.y1-0.4)}" width="${(xb-xa)*K}" height="${7.6*K}" rx="5" fill="#1e5bd8" opacity=".85" stroke="#0d3a99"/>`)}
+POLOS.forEach(([n,c],p)=>{const x=px(poloX(p));
+  add(`<circle cx="${x}" cy="${py(TB.y1+5.2)}" r="10" fill="#9aa4b2" stroke="#4a5563"/><line x1="${x-6}" y1="${py(TB.y1+5.2)}" x2="${x+6}" y2="${py(TB.y1+5.2)}" stroke="#4a5563" stroke-width="2.5"/>`);
+  add(`<circle cx="${x}" cy="${py(POLO_Y)}" r="5" fill="#ddd" stroke="#555"/>`);
+  if(c) add(`<rect x="${x-7}" y="${py(TB.y1)-22}" width="14" height="10" rx="2" fill="${c}" stroke="#8d877c"/>`);
+  add(`<text transform="translate(${x+4} ${py(TB.y1)-28}) rotate(-60)" font-size="12" font-weight="600" style="fill:var(--ink)">${n}</text>`)});
+for(const [nom,p0,n] of CABLES){const a=px(poloX(p0)),b=px(poloX(p0+(n>2?3:1)));
+  add(`<line x1="${b-8}" y1="${py(TB.y1)-92}" x2="${a+8}" y2="${py(TB.y1)-92}" stroke="var(--muted)" stroke-width="2"/>`);
+  tx((a+b)/2,py(TB.y1)-102,nom,'middle',13,700)}
+tx(px(TB.x1+TB.l/2),24,'↑ trasera de la caja: aquí entran los cables','middle',13,500,'var(--muted)');
+/* tira de pines */
+PINES.forEach(([n,c],k)=>{const x=px(pinX(k)),y=py(PIN_Y);
+  add(`<rect x="${x-14}" y="${y-14}" width="28" height="28" fill="#111"/><rect x="${x-4}" y="${y-4}" width="8" height="8" fill="#d9b23f"/>`);
+  add(`<rect x="${x-7}" y="${py(TB.y1+TB.w)+10}" width="14" height="8" rx="2" fill="${c}" stroke="#8d877c"/>`);
+  add(`<text transform="translate(${x-4} ${py(TB.y1+TB.w)+28}) rotate(60)" font-size="12" font-weight="600" style="fill:var(--ink)">${n}</text>`)});
+tx(px(pinX(3)),py(TB.y1+TB.w)+110,'↓ tira de 7 pines → protoboard','middle',13,700);
+/* hilos por encima */
+const hilo=(xa,ya,xb,yb,col,bend)=>gw(`M${px(xa)} ${py(ya)} C${px(xa)} ${py(ya)+bend} ${px(xb)} ${py(yb)-bend} ${px(xb)} ${py(yb)}`,col,3.4);
+v12.forEach((x,i)=>hilo(x,POLO_Y,v12a[i],F12,C.red,30));
+hilo(G0+PASO*20,FG,pinX(5),PIN_Y,C.blk,60);
+hilo(poloX(9),POLO_Y,pinX(0),PIN_Y,C.yel,90);hilo(poloX(13),POLO_Y,pinX(0),PIN_Y,C.yel,110);
+hilo(poloX(8),POLO_Y,pinX(4),PIN_Y,C.wht,80);hilo(poloX(12),POLO_Y,pinX(3),PIN_Y,C.wht,100);
+hilo(poloX(4),POLO_Y,pinX(2),PIN_Y,C.yel,80);hilo(poloX(3),POLO_Y,pinX(1),PIN_Y,C.org,100);
+/* leyenda */
+const lx=PX0+600, ly=py(TB.y1+TB.w)+70;
+add(`<line x1="${lx}" y1="${ly}" x2="${lx+50}" y2="${ly}" stroke="#222" stroke-width="7" stroke-dasharray="14 6"/>`);tx(lx+60,ly+4,'pista por debajo (hilo desnudo)','start',13,500);
+gw(`M${lx} ${ly+28} L${lx+50} ${ly+28}`,C.blu,3.4);tx(lx+60,ly+32,'hilo aislado por encima','start',13,500);
+s.innerHTML=out;
+}
+
+const Tb=[
+ ['#e53935','Fuente · +12','pasacables de la fuente','borna Fuente +12','Hilo de 0,5 mm² o más. La pista de +12 lo lleva a los dos ventiladores y al pin +12'],
+ ['#222','Fuente · GND','pasacables de la fuente','borna Fuente GND','La pista de GND une todo'],
+ ['#222','Ventilador 1 · GND (pin 1)','pasacables del ventilador 1','borna Ventilador 1 GND',''],
+ ['#e53935','Ventilador 1 · +12 (pin 2)','pasacables del ventilador 1','borna Ventilador 1 +12','Suele ser amarillo en el cable del ventilador'],
+ ['#ffffff','Ventilador 1 · TACO (pin 3)','pasacables del ventilador 1','borna Ventilador 1 TACO','Hilo al pin TACO 1'],
+ ['#f2c200','Ventilador 1 · PWM (pin 4)','pasacables del ventilador 1','borna Ventilador 1 PWM','Hilo al pin PWM'],
+ ['#222','Ventilador 2 · GND, +12, TACO, PWM','pasacables del ventilador 2','bornas Ventilador 2','Igual que el 1; el TACO va al pin TACO 2'],
+ ['#222','Sensor · GND','pasacables del sensor','borna Sensor GND',''],
+ ['#ff8c1a','Sensor · VDD (rojo)','pasacables del sensor','borna Sensor 3,3 V','Hilo al pin 3,3 V; nunca a la pista de +12','key'],
+ ['#f2c200','Sensor · datos (amarillo)','pasacables del sensor','borna Sensor DATOS','Hilo al pin DATOS'],
+ ['#e53935','Dupont · +12','pin +12 de la tira','Rp, fila 20 (raíl derecho exterior)','Solo alimenta la 10k del 2N7000'],
+ ['#222','Dupont · GND','pin GND de la tira','Rm, fila 18 (raíl derecho interior)','GND común de todo'],
+ ['#ffffff','Dupont · TACO 2','pin TACO 2 de la tira','i14 (GP13)','La 10k a 3,3 V sigue en la protoboard'],
+ ['#ffffff','Dupont · TACO 1','pin TACO 1 de la tira','i12 (GP14)',''],
+ ['#f2c200','Dupont · datos del sensor','pin DATOS de la tira','a11 (GP16)','La 4k7 de b9 a b11 sigue en la protoboard'],
+ ['#ff8c1a','Dupont · 3,3 V del sensor','pin 3,3 V de la tira','a9 (3,3 V)','','key'],
+ ['#f2c200','Dupont · PWM','pin PWM de la tira','a7 (D del 2N7000)','Lleva el PWM de los dos ventiladores'],
+ ['#222','OLED · GND','pantalla, contra el frente','j23 (pin 8 · GND)','Dupont hembra-macho de ~10 cm'],
+ ['#e53935','OLED · VCC','pantalla, contra el frente','raíl izquierdo interior (3,3 V), fila 22','A 3,3 V, nunca a +12','key'],
+ ['#f2c200','OLED · SCL','pantalla, contra el frente','j24 (GP5 · pin 7)',''],
+ ['#1e5bd8','OLED · SDA','pantalla, contra el frente','j25 (GP4 · pin 6)',''],
+ ['#222','USB de la Pico','micro-USB de la Pico','hueco del lateral izquierdo','Al PC'],
+];
+const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+document.getElementById('tabla').innerHTML=Tb.map(([col,a,b,c,d,k])=>`<tr${k?' class="key"':''}><td><span class="sw" style="background:${col}"></span>${esc(a)}</td><td class="mono">${esc(b)}</td><td class="mono">${esc(c)}</td><td>${esc(d)}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Despiece de la caja</title>
+<meta name="claude:search" content="Vista 3D animada en despiece (vista explosionada) de una caja impresa en 3D para electrónica: la caja, la tapa, la protoboard, la placa del microcontrolador, la pantalla, la placa de bornas, los cables, los imanes y los bornes. Se gira con el ratón, se desmonta y se monta con un control deslizante o paso a paso, y cada pieza dice dónde va. Aspecto de instrumento de taller: gris aluminio, negro y naranja.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f7f7f8,#1d1e21);--ink:light-dark(#0d0e10,#eceef0);--mute:light-dark(#5b6068,#9aa0a8);--line:light-dark(#c9ccd1,#33353a);--acc:#ff4f00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 16px 40px;display:grid;gap:16px}
+header{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:600;margin:0;letter-spacing:-.01em}
+.dato{color:var(--mute);font-size:15px;margin:0}
+.dato b{color:var(--ink);font-weight:600}
+.main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.vista{position:relative;height:min(72vh,640px);min-height:380px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none}
+.vista canvas{display:block;width:100%;height:100%}
+#carga{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+.lab{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font:500 13px/1.2 Geist,sans-serif;background:var(--ink);color:var(--bg);padding:4px 8px 4px 4px;border-radius:999px;white-space:nowrap;cursor:pointer;display:flex;gap:6px;align-items:center;pointer-events:auto;transition:background .2s}
+.lab i{font-style:normal;background:var(--bg);color:var(--ink);border-radius:50%;width:19px;height:19px;display:grid;place-items:center;font-size:12px}
+.lab.on{background:var(--acc);color:#fff}
+.lab.on i{background:#fff;color:var(--acc)}
+.lectura{position:absolute;left:12px;right:12px;bottom:12px;background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:15px}
+.lectura b{color:var(--acc)}
+.mandos{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+button{font:500 15px Geist,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,li:focus-visible,.lab:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.escala{flex:1 1 260px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+.pasos{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.pasos h2{font-size:20px;margin:2px 4px 10px;font-weight:600}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:9px 8px;border-radius:8px;cursor:pointer;align-items:start}
+li:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+li .n{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font-size:13px;font-weight:600}
+li.hecho .n{background:var(--ink);color:var(--bg)}
+li.on{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+li.on .n{background:var(--acc);border-color:var(--acc);color:#fff}
+li b{font-weight:600;display:block}
+li span{color:var(--mute);font-size:14px;display:block}
+li .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0;box-shadow:0 0 0 1px var(--line)}
+.nota{color:var(--mute);font-size:13px;margin:10px 4px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Despiece de la caja</h1>
+    <p class="dato"><b>130 × 100 × 48 mm</b> · base 2 h 11 min y 78 g · tapa 46 min y 30 g</p>
+  </header>
+  <div class="main">
+    <div>
+      <div class="vista" id="vista">
+        <div id="carga">Cargando piezas…</div>
+        <div class="lectura" id="lectura">Arrastra para girar, rueda o pellizco para acercar.</div>
+      </div>
+      <div class="mandos" style="margin-top:12px">
+        <button id="play" class="pri">Desmontar</button>
+        <button id="ant" aria-label="Paso anterior">‹ Paso</button>
+        <button id="sig" aria-label="Paso siguiente">Paso ›</button>
+        <label class="escala">Montada<input id="t" type="range" min="0" max="1000" value="0" aria-label="Montada o despiezada">Despiece</label>
+      </div>
+    </div>
+    <section class="pasos">
+      <h2>Orden de montaje</h2>
+      <ol id="lista"></ol>
+      <p class="nota">Formas simplificadas de los componentes; la caja y la tapa son las piezas reales que se imprimen. Se abre mirando el frente (la pantalla) desde la izquierda.</p>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const P=[
+ {n:'Protoboard de 400 puntos',f:['protoboard'],c:['#f3f1ea'],d:[45,62,34],p:'Va pegada al suelo entre las guías, tocando la pared izquierda.'},
+ {n:'Raspberry Pi Pico',f:['pico_pcb','pico_negro','pico_usb'],c:['#1f7a3a','#202124','#b9bec4'],d:[45,62,62],p:'Pinchada en la protoboard, con el micro-USB hacia el hueco del lateral izquierdo.'},
+ {n:'Placa de bornas 2 × 8 cm',f:['placa_bornas','bornas','pines'],c:['#2e7d32','#1e5bd8','#202124'],d:[0,-20,52],p:'Detrás de la protoboard, en 4 postes: los pivotes se remachan con el soldador. Las 7 bornas miran a la trasera y la tira de pines, a la protoboard.'},
+ {n:'Cables y bridas',f:['cables','bridas'],c:['#2b2b2b','#f4f4f0'],d:[0,-70,10],p:'Entran por los 4 pasacables de la trasera (fuente, sensor, ventilador 2, ventilador 1) y una brida los ata al taco de dentro antes de llegar a las bornas.'},
+ {n:'Pantalla OLED 0,96"',f:['oled_pcb','oled_negro'],c:['#1d4f9c','#0e0f11'],d:[0,62,0],p:'Cristal contra la ventana del frente y pines hacia arriba. Los 4 pivotes se remachan con la punta del soldador.'},
+ {n:'8 imanes 6 × 1 de la base',f:['imanes_base'],c:['#a3aab2'],d:[0,0,72],p:'Dos apilados en cada columna, con una gota de cianoacrilato.'},
+ {n:'4 imanes 6 × 1 de la tapa',f:['imanes_tapa'],c:['#a3aab2'],d:[0,0,94],p:'Uno en cada esquina. Pégalos encima de los de la base antes de que seque, para no equivocar la polaridad.'},
+ {n:'Tapa',f:['tapa'],c:['#2a2c30'],d:[0,0,116],p:'Apoya en las columnas y las pestañas la centran; los imanes la sujetan.'}
+];
+const N=P.length, GAP=0.07, DUR=1-(N-1)*GAP;
+const $=s=>document.querySelector(s);
+const vista=$('#vista'), lectura=$('#lectura');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+$('#lista').innerHTML=P.map((g,i)=>`<li tabindex="0" data-i="${i}"><div class="n">${i+1}</div><div><b><span class="sw" style="background:${g.c[0]}"></span>${esc(g.n)}</b><span>${esc(g.p)}</span></div></li>`).join('');
+
+if(!window.THREE||!THREE.STLLoader||!THREE.OrbitControls){$('#carga').textContent='No se ha podido cargar el visor 3D.';}
+else{
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,1,1,4000);
+cam.up.set(0,0,1);
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));
+vista.prepend(ren.domElement);
+const ctl=new THREE.OrbitControls(cam,ren.domElement);
+ctl.enableDamping=true;ctl.target.set(55,60,48);
+cam.position.set(420,520,330);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8d93,0.75));
+const sol=new THREE.DirectionalLight(0xffffff,0.75);sol.position.set(-200,300,400);scene.add(sol);
+const sol2=new THREE.DirectionalLight(0xffffff,0.3);sol2.position.set(300,-200,150);scene.add(sol2);
+
+const loader=new THREE.STLLoader();
+const lineMat=new THREE.LineBasicMaterial({color:0x111215,transparent:true,opacity:.28});
+let datos=null;
+const bin=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
+const cargar=f=>(datos||(datos=fetch('piezas.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}))).then(j=>loader.parse(bin(j[f])));
+function malla(geo,col,grupo){
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:.62,metalness:/#(b|a|8)/.test(col)?.35:.05}));
+  grupo.add(m);
+  grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,28),lineMat));
+  return m;
+}
+const grupos=P.map(()=>new THREE.Group());
+grupos.forEach(g=>scene.add(g));
+const baseG=new THREE.Group();scene.add(baseG);
+const centros=P.map(()=>new THREE.Box3());
+const mats=P.map(()=>[]);
+const todos=[['base','#d9d7d1',-1],...P.flatMap((g,i)=>g.f.map((f,k)=>[f,g.c[k],i]))];
+let hechos=0;
+Promise.all(todos.map(([f,c,i])=>cargar(f).then(geo=>{
+  const m=malla(geo,c,i<0?baseG:grupos[i]);
+  if(i>=0){geo.computeBoundingBox();centros[i].union(geo.boundingBox);mats[i].push(m.material)}
+  $('#carga').textContent=`Cargando piezas… ${++hechos} de ${todos.length}`;
+}))).then(()=>{$('#carga').remove();arranque()}).catch(()=>{$('#carga').textContent='No se han podido cargar las piezas.'});
+
+const labs=P.map((g,i)=>{const d=document.createElement('div');d.className='lab';d.tabIndex=0;d.innerHTML=`<i>${i+1}</i>${esc(g.n)}`;d.style.opacity=0;vista.appendChild(d);d.addEventListener('click',()=>irPaso(i+1,i));return d});
+
+// estado: f[i] = 0 montada, 1 despiezada
+const f=P.map(()=>0), meta=P.map(()=>0);
+let t=0, modo='t', sel=-1, play=null, paso=0;
+const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const local=(i,tt)=>ease(Math.min(1,Math.max(0,(tt-(N-1-i)*GAP)/DUR)));
+function ponT(v){t=v;modo='t';$('#t').value=Math.round(v*1000)}
+function marcar(i){
+  sel=i;
+  mats.forEach((ms,k)=>ms.forEach(m=>{m.emissive.set(k===i?0xff4f00:0x000000);m.emissiveIntensity=k===i?.45:0}));
+  labs.forEach((l,k)=>l.classList.toggle('on',k===i));
+  document.querySelectorAll('#lista li').forEach((li,k)=>{li.classList.toggle('on',k===i);li.classList.toggle('hecho',modo==='paso'&&k<paso&&k!==i)});
+  lectura.innerHTML=i<0?'Arrastra para girar, rueda o pellizco para acercar.':`<b>${i+1}. ${esc(P[i].n)}</b> · ${esc(P[i].p)}`;
+}
+function irPaso(k,i){ // k piezas montadas; resalta i
+  pararPlay();modo='paso';paso=Math.max(0,Math.min(N,k));
+  P.forEach((g,j)=>meta[j]=j<paso?0:1);
+  marcar(i===undefined?paso-1:i);
+}
+function pararPlay(){play=null;$('#play').textContent=t>.5&&modo==='t'?'Montar':'Desmontar'}
+$('#play').addEventListener('click',()=>{
+  if(play){pararPlay();return}
+  const desde=modo==='t'?t:(paso===N?0:1);
+  modo='t';marcar(-1);
+  play={a:desde,b:desde>.5?0:1,t0:performance.now()};
+  $('#play').textContent='Pausa';
+});
+$('#t').addEventListener('input',e=>{pararPlay();ponT(e.target.value/1000);marcar(sel);$('#play').textContent=t>.5?'Montar':'Desmontar'});
+$('#ant').addEventListener('click',()=>irPaso((modo==='paso'?paso:Math.round((1-t)*N))-1));
+$('#sig').addEventListener('click',()=>irPaso((modo==='paso'?paso:Math.round((1-t)*N))+1));
+document.querySelectorAll('#lista li').forEach(li=>{
+  const go=()=>irPaso(+li.dataset.i+1);
+  li.addEventListener('click',go);
+  li.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+});
+
+function arranque(){
+  if(reduce){ponT(1);P.forEach((g,i)=>f[i]=1);$('#play').textContent='Montar';return}
+  setTimeout(()=>{if(!play&&modo==='t'&&t===0)$('#play').click()},600);
+}
+
+const ro=new ResizeObserver(()=>{const w=vista.clientWidth,h=vista.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});
+ro.observe(vista);
+const v=new THREE.Vector3(), c=new THREE.Vector3();
+let prev=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  if(play){
+    const k=Math.min(1,(now-play.t0)/2600);
+    ponT(play.a+(play.b-play.a)*k);
+    if(k>=1){play=null;$('#play').textContent=t>.5?'Montar':'Desmontar'}
+  }
+  P.forEach((g,i)=>{
+    if(modo==='t')f[i]=local(i,t);
+    else{const d=meta[i]-f[i];f[i]+=Math.sign(d)*Math.min(Math.abs(d),dt*1.8)}
+    grupos[i].position.set(g.d[0]*f[i],g.d[1]*f[i],g.d[2]*f[i]);
+  });
+  ctl.update();
+  ren.render(scene,cam);
+  const w=vista.clientWidth,h=vista.clientHeight;
+  P.forEach((g,i)=>{
+    const l=labs[i];
+    if(centros[i].isEmpty()){l.style.opacity=0;return}
+    centros[i].getCenter(c);
+    v.copy(c).add(grupos[i].position).project(cam);
+    const op=modo==='paso'?(i===sel?1:Math.max(0,(f[i]-.5)*2)):Math.max(0,(f[i]-.6)*2.5);
+    const vis=v.z<1&&op>0.02;
+    l.style.opacity=vis?Math.min(1,op):0;
+    l.style.pointerEvents=vis&&op>.5?'auto':'none';
+    l.style.transform=`translate(${(v.x*.5+.5)*w}px,${(-v.y*.5+.5)*h}px) translate(-50%,-50%)`;
+  });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
