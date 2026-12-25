@@ -120,8 +120,10 @@ Wi-Fi se cae, los ventiladores siguen y la Pico reintenta cada 30 s.
 
 ### Dos sensores de temperatura (25/12/2026)
 
-- **Dentro** de la chimenea: GP16, el de siempre. Es el que manda en el modo automatico.
-- **Fuera** de la chimenea (no de la casa): GP10 (i17), con su propia 4k7 a 3V3. Solo informa.
+- **Dentro** de la chimenea: GP10 (i17), con su propia 4k7 a 3V3. Es el que manda en `auto T`.
+- **Fuera** de la chimenea (no de la casa): GP16. Los dos cuentan en `auto dif`.
+- Hasta el 25/12/2026 a las 17:00 el programa los tenia al reves: en `datos/` de ese dia, las columnas de
+  dentro y fuera estan cambiadas hasta esa hora.
 - `temp` da los dos; `sondas` da el diagnostico (identificador, si llega el rojo y lectura en bruto).
 - `hist2` es `hist` con la temperatura de fuera. `hist` sigue igual para un PC sin actualizar.
 
@@ -144,13 +146,15 @@ Wi-Fi, la Pico vuelve sola a la anterior en unos 2 minutos. Probado con un fallo
 - Pico anterior: **Raspberry Pi Pico (RP2040, sin Wi-Fi)** con **MicroPython v1.29.0** (flasheada el
   30/11/2026). Sale en Windows como puerto serie USB (VID 2E8A, fue COM3).
 - `pico/chimenea.py`: programa de la Pico. Obedece ordenes
-  de una linea por el USB: `vel N` (0-100 %), `on`, `off`, `rpm` (rpm1 y rpm2), `temp` (grados C, `--` si no hay sensor), `auto T`, `auto`, `manual`, `red`, `prog`, `hist N`, `estado`, `?`.
-- **Al encender (desde el 20/12/2026, para observar temperaturas unos dias):** los dos
-  ventiladores suben de 0 a 100 % en 20 s, siguen 30 s al 100 %, bajan en 20 s al 80 %, siguen
-  5 minutos y bajan en 20 s al 20 % fijo (rampas desde el 24/12/2026; tabla `ARRANQUE`). No regula por temperatura
-  aunque el modo automatico este guardado; la pantalla sigue mostrando temperatura y rpm
-  (arriba, `MAXIMO m:ss`, `INICIO m:ss` y luego `FIJO`). Cualquier `vel`, `on`, `off` o `auto` corta el
-  programa de arranque.
+  de una linea por el USB: `vel N` (0-100 %), `on`, `off`, `rpm` (rpm1 y rpm2), `temp` (grados C, `--` si no hay sensor), `auto dif N`, `fija N`, `auto T`, `auto`, `manual`, `red`, `prog`, `hist N`, `estado`, `?`.
+- **Automatico por diferencia (`auto dif N`, desde el 25/12/2026 con N = 3):** cuando dentro y fuera
+  se llevan mas de N grados (da igual cual sea mayor), hacen el programa de arranque y se quedan a la velocidad fija
+  (40 %; `fija N` la cambia y se guarda); se paran cuando la
+  diferencia baja a N - 1. Se guarda en la Pico y sigue asi tras un corte de luz. Si falla un
+  sensor, la velocidad no cambia.
+- **Programa de arranque** (tabla `ARRANQUE`): suben de 0 a 80 % en 30 s, siguen 30 s al 80 % y bajan
+  en 30 s a la velocidad fija. Al encender la Pico solo se hace si no estaba en `auto dif`. En pantalla,
+  `INICIO m:ss` o `MAXIMO m:ss`. Cualquier `vel`, `on`, `off` o `auto T` lo corta.
 - Modo automatico (`auto T`): parados por debajo de T - 1 C; desde T arrancan al 30 % y suben
   hasta el 100 % a T + 10 C. El modo y el umbral se guardan en `config.txt` de la Pico y
   sobreviven a un reinicio. `vel`, `on` y `off` pasan a manual. Umbral inicial: 24,3 C

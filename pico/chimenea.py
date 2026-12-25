@@ -1,11 +1,11 @@
 # Control de los ventiladores de la chimenea - Raspberry Pi Pico (MicroPython)
 #
-# AL ENCENDER (programa fijo, sin regular por temperatura):
-#   los dos ventiladores suben poco a poco de 0 a 100 % en 20 s, siguen 30 s al 100 %,
-#   bajan en 20 s al 80 %, siguen 5 minutos, bajan en 20 s al 20 % y ahi se quedan.
-#   La temperatura se sigue midiendo y se ve en la pantalla y con "temp" / "estado".
-#   El modo automatico NO arranca solo aunque estuviera guardado; se puede activar a
-#   mano con "auto T". Cualquier orden vel/on/off/auto cancela el programa de arranque.
+# AL ENCENDER:
+#   - si se quedo en "auto dif", sigue en ese modo: parados hasta que haga falta;
+#   - si no, hacen el programa de arranque y se quedan a la velocidad fija.
+#   Programa de arranque: suben poco a poco de 0 a 80 % en 30 s, siguen 30 s al 80 % y
+#   bajan en 30 s a la velocidad fija (40 %, se cambia con "fija N"). El modo "auto T" NO arranca solo aunque estuviera guardado.
+#   Cualquier orden vel/on/off/auto T cancela el programa de arranque.
 #
 # Ordenes por el puerto serie USB (una por linea):
 #   vel N    -> velocidad 0..100 %   (por debajo de 5 % el P14 Pro se para)
@@ -16,9 +16,13 @@
 #   sondas   -> diagnostico de los dos sensores
 #   estado   -> modo, velocidad, rpm, temperatura y uptime
 #   auto T   -> modo automatico: arrancan al llegar a T grados (se guarda en la Pico)
+#   auto dif N -> automatico por diferencia: arrancan si dentro y fuera se llevan mas
+#               de N grados, da igual cual sea mayor (se guarda en la Pico; "auto dif" usa el N guardado)
+#   fija N   -> velocidad en la que se quedan tras el arranque, 10..80 % (se guarda)
 #   auto     -> vuelve al modo automatico con el umbral guardado
 #   manual   -> deja el modo automatico (tambien vel, on y off pasan a manual)
 #   pantalla on|off -> enciende o apaga la OLED (sigue todo funcionando)
+#   pantalla -> diagnostico de la OLED: si se detecta y que cable falla
 #   red      -> estado del Wi-Fi e IP
 #   hist2 N  -> como hist, con la temperatura de fuera al final de cada medida
 #   hist N   -> hasta 60 medidas guardadas a partir de la numero N (una por minuto, 24 h)
@@ -27,7 +31,10 @@
 #
 # Las mismas ordenes llegan por Wi-Fi, firmadas con una clave (ver red.py).
 #
-# Modo automatico: por debajo de T - 1 C, parados. Desde T, al 30 %, y subiendo
+# Modo "auto dif N": al pasar de N la diferencia entre dentro y fuera, programa de arranque y se quedan
+# a la velocidad fija; se paran cuando la diferencia baja a N - 1. Si falla un sensor, no cambia nada.
+#
+# Modo "auto T": por debajo de T - 1 C, parados. Desde T, al 30 %, y subiendo
 # hasta el 100 % a T + 10 C. Entre T - 1 y T se quedan como esten (histeresis),
 # para que no arranquen y paren cada pocos segundos. Si el sensor falla, la
 # velocidad no cambia hasta que vuelva a leer.
@@ -40,9 +47,9 @@
 #   GP14 <- pin 3 (tacometro) del ventilador 1, con 10k a 3V3. 2 pulsos por vuelta.
 #   GP13 <- pin 3 (tacometro) del ventilador 2, con su propia 10k a 3V3.
 #   Los dos ventiladores van en estrella: comparten +12 V, GND y PWM.
-#   GP16 <> DQ del sensor DS18B20 (1-Wire), con 4k7 a 3V3. VDD a 3V3, GND a GND.
+#   GP16 <> DQ del DS18B20 de fuera de la chimenea (1-Wire), con 4k7 a 3V3. VDD a 3V3, GND a GND.
 #           Si no esta conectado, el programa sigue funcionando y temp sale "--".
-#   GP10 <> DQ de otro DS18B20, fuera de la chimenea, con su propia 4k7 a 3V3. Opcional.
+#   GP10 <> DQ del DS18B20 de dentro de la chimenea, con su propia 4k7 a 3V3.
 #   GP4/GP5 -> SDA/SCL de la pantalla OLED 0,96" SSD1306 (I2C, 0x3C), a 3V3.
 #           Muestra modo, temperatura, velocidad y rpm. Sin pantalla, todo sigue igual.
 #   LED de la placa: encendido mientras giran (en la Pico W va por el chip Wi-Fi, no por GP25).
@@ -64,19 +71,19 @@ PINES_TACO = (14, 13)       # ventilador 1, ventilador 2
 FREQ_PWM = 25_000          # especificacion Intel para ventiladores de 4 pines
 PULSOS_POR_VUELTA = 2
 VEL_POR_DEFECTO = 50
-PIN_SENSOR = 16             # dentro de la chimenea: es el que manda en el modo auto
-PIN_FUERA = 10              # fuera de la chimenea; solo informa
+PIN_SENSOR = 10             # dentro de la chimenea: es el que manda en el modo auto
+PIN_FUERA = 16              # fuera de la chimenea; cuenta en "auto dif"
 CADA_TEMP_MS = 2000         # una lectura cada 2 s
 ESPERA_CONV_MS = 800        # el DS18B20 tarda 750 ms en convertir a 12 bits
 BUSCAR_SENSOR_MS = 10_000   # si no hay sensor, vuelve a buscarlo cada 10 s
 VEL_AUTO_MIN = 30           # velocidad al llegar al umbral
 RANGO_AUTO = 10.0           # grados por encima del umbral para llegar al 100 %
 HISTERESIS = 1.0            # se paran al bajar de umbral - 1 C
-MAX_VEL = 100
-FIJA_VEL = 20               # % al acabar el arranque, hasta nueva orden
+VEL_PICO = 80               # % maximo del programa de arranque
+FIJA_VEL = 40               # % al acabar el arranque; se cambia con "fija N"
 # programa de arranque: (segundo, %). Entre dos puntos la velocidad cambia poco a poco
-ARRANQUE = ((0, 0), (20, MAX_VEL), (50, MAX_VEL), (70, 80), (370, 80), (390, FIJA_VEL))
-FICHERO_CONFIG = "config.txt"   # "auto umbral", p. ej. "1 24.5"
+ARRANQUE = ((0, 0), (30, VEL_PICO), (60, VEL_PICO), (90, None))    # None = vel_fija
+FICHERO_CONFIG = "config.txt"   # "modo umbral diferencia fija"; modo 0 manual, 1 auto T, 2 auto dif
 CADA_PANTALLA_MS = 1000     # refresco de la OLED
 CADA_HIST_S = 60            # una medida por minuto
 MAX_HIST = 1440             # 24 h
@@ -106,17 +113,26 @@ _t_rpm = time.ticks_ms()
 
 modo_auto = False
 umbral = 25.0
+modo_dif = False            # automatico por diferencia entre dentro y fuera
+dif_min = 3.0
+vel_fija = FIJA_VEL
+dif_activo = False          # True desde que la diferencia los arranca hasta que los para
 arranque = False            # True mientras dura el programa de arranque
 _t_arranque = 0
 
 
 def cargar_config():
-    global modo_auto, umbral
+    global modo_auto, umbral, modo_dif, dif_min, vel_fija
     try:
         with open(FICHERO_CONFIG) as f:
-            a, u = f.read().split()
-        modo_auto = a == "1"
-        umbral = float(u)
+            v = f.read().split()
+        umbral = float(v[1])
+        if len(v) > 2:
+            dif_min = float(v[2])
+        if len(v) > 3:
+            vel_fija = int(v[3])
+        modo_auto = v[0] == "1"
+        modo_dif = v[0] == "2"
     except Exception:
         pass        # sin fichero: manual y umbral por defecto
 
@@ -124,7 +140,7 @@ def cargar_config():
 def guardar_config():
     try:
         with open(FICHERO_CONFIG, "w") as f:
-            f.write("%d %.1f" % (1 if modo_auto else 0, umbral))
+            f.write("%d %.1f %.1f %d" % (2 if modo_dif else 1 if modo_auto else 0, umbral, dif_min, vel_fija))
     except Exception:
         pass
 
@@ -242,9 +258,11 @@ def actualizar_temp():
 def vel_arranque(ms):
     """Velocidad que toca a los ms milisegundos del encendido."""
     for (s0, v0), (s1, v1) in zip(ARRANQUE, ARRANQUE[1:]):
+        if v1 is None:
+            v1 = vel_fija
         if ms < s1 * 1000:
             return v0 + (v1 - v0) * (ms - s0 * 1000) // ((s1 - s0) * 1000)
-    return FIJA_VEL
+    return vel_fija
 
 
 def quedan_arranque():
@@ -252,8 +270,14 @@ def quedan_arranque():
     return max(0, ARRANQUE[-1][0] - time.ticks_diff(time.ticks_ms(), _t_arranque) // 1000)
 
 
+def empezar_arranque():
+    global arranque, _t_arranque
+    arranque = True
+    _t_arranque = time.ticks_ms()
+
+
 def programa_arranque():
-    """Sigue las rampas de ARRANQUE y al final se queda en FIJA_VEL."""
+    """Sigue las rampas de ARRANQUE y al final se queda en vel_fija."""
     global arranque
     if not arranque:
         return
@@ -268,14 +292,33 @@ def programa_arranque():
 def txt_cabecera():
     if arranque:
         quedan = quedan_arranque()
-        return "%s %d:%02d" % ("MAXIMO" if vel == MAX_VEL else "INICIO", quedan // 60, quedan % 60)
+        return "%s %d:%02d" % ("MAXIMO" if vel == VEL_PICO else "INICIO", quedan // 60, quedan % 60)
+    if modo_dif:
+        return "AUTO dif%.1f" % dif_min
     if modo_auto:
         return "AUTO %.1fC" % umbral
-    return "FIJO" if vel == FIJA_VEL else "MANUAL"
+    return "FIJO" if vel == vel_fija else "MANUAL"
+
+
+def regular_dif():
+    """Arranca si dentro y fuera se llevan mas de dif_min y para cuando baja 1 C de ahi."""
+    global dif_activo
+    if arranque or temp is None or temp_fuera is None:
+        return
+    d = abs(temp - temp_fuera)
+    if not dif_activo and d > dif_min:
+        dif_activo = True
+        empezar_arranque()
+    elif dif_activo and d <= dif_min - HISTERESIS:
+        dif_activo = False
+        poner_vel(0)
 
 
 def regular():
-    """Modo automatico: fija la velocidad segun la temperatura."""
+    """Modos automaticos: fijan la velocidad segun la temperatura."""
+    if modo_dif:
+        regular_dif()
+        return
     if not modo_auto or temp is None:
         return
     if temp >= umbral:
@@ -293,20 +336,47 @@ def regular():
 pantalla = None
 pantalla_on = True
 _t_pant = time.ticks_ms()
+_t_buscar_pant = _t_pant
 _t_vel = time.ticks_ms()        # cuando se cambio la velocidad por ultima vez
 _desde_cero = [None, None]      # desde cuando marca 0 rpm cada ventilador
 
 
+def lineas_i2c():
+    """Nivel de SDA y SCL: la pantalla las mantiene a 1 si tiene corriente. Buscarla con
+    una linea a 0 bloquearia el bucle varios segundos."""
+    pines = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (4, 5)]
+    time.sleep_ms(1)
+    return [p.value() for p in pines]
+
+
 def iniciar_pantalla():
-    global pantalla
+    global pantalla, _t_buscar_pant
+    _t_buscar_pant = time.ticks_ms()
     try:
         from oled import OLED
+        if lineas_i2c() != [1, 1]:
+            return
         i2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=400_000)
         if 0x3C in i2c.scan():
-            pantalla = OLED(i2c)
-            pantalla.contraste(80)      # menos brillo, la OLED dura mas
+            p = OLED(i2c)
+            p.contraste(80)             # menos brillo, la OLED dura mas
+            pantalla = p
     except Exception:
         pantalla = None
+
+
+def diag_pantalla():
+    """Por que no se ve: nivel de cada linea y direcciones, tambien con SDA y SCL cruzados."""
+    if pantalla is not None:
+        return "detectada"
+    n = lineas_i2c()
+    txt = "no-detectada sda=%d scl=%d" % (n[0], n[1])
+    if n == [1, 1]:
+        from machine import SoftI2C
+        for nombre, sda, scl in (("normal", 4, 5), ("cruzados", 5, 4)):
+            b = SoftI2C(sda=Pin(sda), scl=Pin(scl), freq=100_000, timeout=1000)
+            txt += " %s=%s" % (nombre, "+".join([hex(x) for x in b.scan()]) or "nada")
+    return txt
 
 
 def texto_grande(txt, x, y, k=2):
@@ -343,9 +413,11 @@ def txt_oled(t):
 
 def actualizar_pantalla():
     global _t_pant, pantalla
+    ahora = time.ticks_ms()
+    if pantalla is None and pantalla_on and time.ticks_diff(ahora, _t_buscar_pant) >= BUSCAR_SENSOR_MS:
+        iniciar_pantalla()      # se puede enchufar en marcha o volver tras un mal contacto
     if pantalla is None or not pantalla_on:
         return
-    ahora = time.ticks_ms()
     if time.ticks_diff(ahora, _t_pant) < CADA_PANTALLA_MS:
         return
     _t_pant = ahora
@@ -377,7 +449,9 @@ def actualizar_pantalla():
 
 def txt_modo():
     if arranque:
-        return "arranque(%d%% %ds)" % (vel, quedan_arranque())
+        return "arranque(%d%% %ds)%s" % (vel, quedan_arranque(), "+auto-dif(%.1f)" % dif_min if modo_dif else "")
+    if modo_dif:
+        return "auto-dif(%.1f)" % dif_min
     return ("auto(%.1f)" % umbral) if modo_auto else "manual"
 
 
@@ -456,18 +530,42 @@ def txt_hist(desde, con_fuera):
 
 
 def pasar_a_manual():
-    global modo_auto
-    if modo_auto:
-        modo_auto = False
+    global modo_auto, modo_dif, dif_activo
+    if modo_auto or modo_dif:
+        modo_auto = modo_dif = dif_activo = False
         guardar_config()
 
 
+def poner_auto_dif(args):
+    global modo_auto, modo_dif, dif_min, dif_activo, arranque
+    if args:
+        try:
+            d = float(args[0])
+        except ValueError:
+            responder("ERR auto dif necesita los grados de diferencia, p. ej. auto dif 3")
+            return
+        if not 1.5 <= d <= 80:
+            responder("ERR diferencia fuera de 1.5..80")
+            return
+        dif_min = d
+    if not modo_dif:            # si ya estaba, solo cambia la diferencia
+        modo_auto = dif_activo = arranque = False
+        modo_dif = True
+        poner_vel(0)
+    guardar_config()
+    regular()
+    responder("OK modo=%s temp=%s fuera=%s vel=%d" % (txt_modo(), txt_temp(temp), txt_temp(temp_fuera), vel))
+
+
 def atender(linea):
-    global modo_auto, umbral, pantalla_on, arranque
+    global modo_auto, modo_dif, dif_activo, umbral, pantalla_on, arranque, vel_fija
     partes = linea.strip().lower().replace(",", ".").split()
     if not partes:
         return
     cmd, args = partes[0], partes[1:]
+    if cmd == "auto" and args[:1] == ["dif"] and len(args) <= 2:
+        poner_auto_dif(args[1:])
+        return
     if cmd in ("vel", "v", "on", "off", "auto"):
         arranque = False        # una orden a mano manda sobre el programa de arranque
     if cmd in ("vel", "v", "on", "off"):
@@ -484,6 +582,20 @@ def atender(linea):
     elif cmd == "off":
         poner_vel(0)
         responder("OK vel=0")
+    elif cmd == "fija" and len(args) <= 1:
+        if args:
+            try:
+                n = int(args[0])
+            except ValueError:
+                n = 0
+            if not 10 <= n <= 80:
+                responder("ERR fija necesita un numero 10..80")
+                return
+            vel_fija = n
+            guardar_config()
+            if dif_activo and not arranque:
+                poner_vel(n)
+        responder("OK fija=%d vel=%d" % (vel_fija, vel))
     elif cmd == "rpm":
         responder("OK rpm1=%d rpm2=%d" % (rpm[0], rpm[1]))
     elif cmd == "temp":
@@ -506,6 +618,7 @@ def atender(linea):
                 return
             umbral = t
         modo_auto = True
+        modo_dif = dif_activo = False
         guardar_config()
         regular()
         responder("OK modo=%s temp=%s vel=%d" % (txt_modo(), txt_temp(temp), vel))
@@ -517,6 +630,8 @@ def atender(linea):
             except Exception:
                 pass
         responder("OK pantalla=%s%s" % (args[0], "" if pantalla else " (no detectada)"))
+    elif cmd == "pantalla" and not args:
+        responder("OK pantalla=" + diag_pantalla())
     elif cmd == "red":
         responder("OK " + red.estado())
     elif cmd == "prog":
@@ -542,7 +657,7 @@ def atender(linea):
         responder("OK modo=%s vel=%d rpm1=%d rpm2=%d temp=%s fuera=%s uptime=%ds"
                   % (txt_modo(), vel, rpm[0], rpm[1], txt_temp(temp), txt_temp(temp_fuera), _seg))
     elif cmd in ("?", "ayuda", "help"):
-        responder("OK ordenes: vel N | on | off | rpm | temp | sondas | auto T | auto | manual | pantalla on/off | red | prog on/off | hist N | estado")
+        responder("OK ordenes: vel N | on | off | rpm | temp | sondas | auto dif N | fija N | auto T | auto | manual | pantalla on/off | red | prog on/off | hist N | estado")
     else:
         responder("ERR orden desconocida: " + linea.strip())
 
@@ -572,9 +687,9 @@ def bucle():
 
 poner_vel(0)
 cargar_config()
-modo_auto = False           # al encender no se regula por temperatura
+modo_auto = False           # "auto T" no se reanuda solo; "auto dif" si
 iniciar_pantalla()
-arranque = True             # sube poco a poco desde 0, ver ARRANQUE
-_t_arranque = time.ticks_ms()
+if not modo_dif:
+    empezar_arranque()      # sube poco a poco desde 0, ver ARRANQUE
 red.iniciar()               # despues de los ventiladores: el Wi-Fi tarda un poco
 bucle()
