@@ -74,7 +74,7 @@ svg text{font-family:Inter,"Segoe UI",sans-serif}
         <ul>
           <li><b>Derecho exterior, línea roja: +12 V.</b> Solo el + de la fuente, el + del módulo USB, el pin 2 (rojo) de los ventiladores y la resistencia de 10k de la puerta.</li>
           <li><b>Derecho interior, línea azul: GND.</b> El − de la fuente, el pin 1 (negro) de los ventiladores, la S del 2N7000 y el GND del sensor.</li>
-          <li><b>Izquierdo interior, línea roja: 3,3 V.</b> Solo el pin 36 de la Pico, las dos 10k de los tacómetros y el VCC de la pantalla. <b>Aquí nunca llegan los 12 V.</b></li>
+          <li><b>Izquierdo interior, línea roja: 3,3 V.</b> Solo el pin 36 de la Pico, las dos 10k de los tacómetros, el VCC de la pantalla y el sensor de fuera con su 4k7. <b>Aquí nunca llegan los 12 V.</b></li>
           <li><b>Izquierdo exterior, línea azul: GND.</b> El GND de la Pico y la E del BC547. Va unido al GND derecho con un puente por arriba.</li>
         </ul>
       </div>
@@ -276,6 +276,19 @@ wire(`M700 618 Q640 600 ${X.a} ${Y(11)}`,C.yel);end(X.a,Y(11),C.yel);
 wire(`M700 636 Q650 660 ${X.a} ${Y(9)}`,C.org);end(X.a,Y(9),C.org);
 wire(`M700 654 Q660 640 ${X.Rm} ${Y(10)}`,C.blk);end(X.Rm,Y(10),C.blk);
 
+/* segundo DS18B20, fuera de la chimenea: GP10 (h17), con 3,3 V y GND de los raíles izquierdos */
+pl('h',17,'GP10 · 14');
+add(`<rect x="8" y="372" width="140" height="104" rx="8" fill="var(--bg)" stroke="var(--muted)"/>`);
+add(`<text x="78" y="392" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--ink)">Sensor de fuera</text>`);
+add(`<text x="78" y="407" text-anchor="middle" font-size="11" style="fill:var(--muted)">DS18B20 · de la chimenea</text>`);
+add(`<text x="140" y="428" text-anchor="end" font-size="11" style="fill:var(--ink)">rojo · VDD 3,3 V</text>`);
+add(`<text x="140" y="446" text-anchor="end" font-size="11" style="fill:var(--ink)">negro · GND</text>`);
+add(`<text x="140" y="464" text-anchor="end" font-size="11" style="fill:var(--ink)">amarillo · DQ</text>`);
+res(X.j,Y(17),X.Lp,Y(18),R4K7);
+wire(`M148 424 Q164 350 ${X.Lp} ${Y(21)}`,C.org);end(X.Lp,Y(21),C.org);
+wire(`M148 442 Q172 430 ${X.Lm} ${Y(19)}`,C.blk);end(X.Lm,Y(19),C.blk);
+wire(`M148 460 Q225 482 ${X.i} ${Y(17)}`,C.yel);end(X.i,Y(17),C.yel);
+
 s.innerHTML=out;
 
 /* tabla */
@@ -308,6 +321,10 @@ const T=[
  ['#f2c200','Amarillo del sensor · DQ','DQ del DS18B20','a11 (GP16 · pin 21)','Datos'],
  ['#ff8c1a','Rojo del sensor · VDD','VDD del DS18B20','a9 (3,3 V)','A 3,3 V, NUNCA al raíl de +12 V aunque el cable sea rojo','key'],
  ['#222','Negro del sensor · GND','GND del DS18B20','raíl derecho interior (−), fila 10',''],
+ ['#f2c200','Sensor de fuera · amarillo (DQ)','DQ del sensor de fuera','i17 (GP10 · pin 14)','Mide fuera de la chimenea'],
+ ['#f2c200','Sensor de fuera · resistencia 4k7','j17 (GP10)','raíl izquierdo interior (3,3 V), fila 18','Amarillo-violeta-rojo si tiene 4 bandas. La suya, aparte de la del otro sensor'],
+ ['#ff8c1a','Sensor de fuera · rojo (VDD)','VDD del sensor de fuera','raíl izquierdo interior (3,3 V), fila 21','A 3,3 V, NUNCA al raíl de +12 V aunque el cable sea rojo','key'],
+ ['#222','Sensor de fuera · negro (GND)','GND del sensor de fuera','raíl izquierdo exterior (−), fila 19',''],
  ['pieza','Pantalla OLED 0,96" I²C','fuera de la placa, a la izquierda','pines GND · VCC · SCL · SDA','Chip SSD1306 o SH1106. Lleva sus propias resistencias de I²C'],
  ['#222','Negro · GND de la OLED','GND de la OLED','j23 (pin 8 · GND)',''],
  ['#e53935','Rojo · VCC de la OLED','VCC de la OLED','raíl izquierdo interior (3,3 V), fila 22','Es rojo pero va a 3,3 V: el raíl de la IZQUIERDA. Nunca al +12 V de la derecha','key'],

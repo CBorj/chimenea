@@ -106,7 +106,8 @@ van por red (`chimenea.local`; IP 192.168.10.133, puede cambiar).
 2. **Historico:** `python pc\historico.py` trae las medidas que falten y termina; pensado para el
    Programador de tareas cada 5 minutos (**tarea `Chimenea historico`**, creada el 24/12/2026
    en el PC de Borja; quitarla cuando el historico pase al otro PC). La Pico mide cada minuto y
-   guarda 24 h en memoria (se pierden si se apaga). Salida: `datos/temperaturas-AAAA-MM.csv`.
+   guarda 24 h en memoria (se pierden si se apaga). Salida: `datos/temperaturas-AAAA-MM.csv`
+   (`temperatura` = dentro de la chimenea, `temperatura_fuera` = fuera, ultima columna).
 3. **Otro PC de la misma red:** clonar el repositorio (o `git pull` si ya esta) y copiar a mano
    `C:\Users\<usuario>\.chimenea.json` de este PC a la carpeta del usuario de alli: lleva la
    clave, no esta en el repositorio y no hay que mandarlo por chat. Para dar ordenes solo hace
@@ -116,6 +117,13 @@ van por red (`chimenea.local`; IP 192.168.10.133, puede cambiar).
 `ventiladores.py` usa el USB si la Pico esta enchufada y si no el Wi-Fi. Por red cada orden va
 firmada (HMAC) con la clave, por TCP 8266; el protocolo esta explicado en `pico/red.py`. Si el
 Wi-Fi se cae, los ventiladores siguen y la Pico reintenta cada 30 s.
+
+### Dos sensores de temperatura (25/12/2026)
+
+- **Dentro** de la chimenea: GP16, el de siempre. Es el que manda en el modo automatico.
+- **Fuera** de la chimenea (no de la casa): GP10 (i17), con su propia 4k7 a 3V3. Solo informa.
+- `temp` da los dos; `sondas` da el diagnostico (identificador, si llega el rojo y lectura en bruto).
+- `hist2` es `hist` con la temperatura de fuera. `hist` sigue igual para un PC sin actualizar.
 
 ### Cambiar el programa por Wi-Fi
 
